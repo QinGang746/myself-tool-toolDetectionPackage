@@ -123,7 +123,6 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LS_DL_DIR = 'envkit.downloadDir';
   const LS_PROJECT = 'envkit.projectPath';
-  const LS_THEME = 'envkit.theme';
   const LS_SIDEBAR_WIDTH = 'envkit.sidebarWidth';
   const SIDEBAR_DEFAULT_WIDTH = 236;
   const SIDEBAR_MIN_WIDTH = 210;
@@ -256,26 +255,22 @@
   const THEME_EDITABLE_VARS = THEME_SECTIONS.flatMap((s) => s.fields.map(([key]) => key));
   const themeState = { theme: 'azure', themes: JSON.parse(JSON.stringify(THEME_DEFAULTS)) };
 
-  function loadThemeState() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(LS_THEME) || 'null');
-      if (!raw || typeof raw !== 'object') return;
-      if (THEME_LABEL[raw.theme]) themeState.theme = raw.theme;
-      if (raw.themes && typeof raw.themes === 'object') {
-        for (const id of Object.keys(THEME_LABEL)) {
-          const src = raw.themes[id];
-          if (!src || typeof src !== 'object') continue;
-          for (const key of Object.keys(themeState.themes[id])) {
-            const value = String(src[key] || '').trim();
-            if (/^#[0-9a-fA-F]{6}$/.test(value)) themeState.themes[id][key] = value.toUpperCase();
-          }
-        }
+  function mergeServerThemes(serverThemes) {
+    if (!serverThemes || typeof serverThemes !== 'object') return;
+    for (const id of Object.keys(THEME_LABEL)) {
+      const src = serverThemes[id];
+      if (!src || typeof src !== 'object') continue;
+      for (const key of Object.keys(themeState.themes[id])) {
+        const value = String(src[key] || '').trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(value)) themeState.themes[id][key] = value.toUpperCase();
       }
-    } catch { /* ignore broken storage */ }
+    }
   }
 
-  function saveThemeState() {
-    try { localStorage.setItem(LS_THEME, JSON.stringify(themeState)); } catch { /* ignore */ }
+  function applyServerTheme(data) {
+    if (data?.theme && THEME_LABEL[data.theme]) themeState.theme = data.theme;
+    if (data?.themes) mergeServerThemes(data.themes);
+    applyTheme();
   }
 
   function applyTheme() {
@@ -298,12 +293,21 @@
     }
   }
 
-  function changeTheme(theme) {
+  async function changeTheme(theme) {
     if (!THEME_LABEL[theme] || theme === themeState.theme) return;
+    const previous = themeState.theme;
     themeState.theme = theme;
-    saveThemeState();
     applyTheme();
-    toast(`已切换为${THEME_LABEL[theme]}`, 'ok');
+    try {
+      const res = await api('settings/theme', { theme });
+      if (res.themes) mergeServerThemes(res.themes);
+      applyTheme();
+      toast(`已切换为${THEME_LABEL[theme]}`, 'ok');
+    } catch (err) {
+      themeState.theme = previous;
+      applyTheme();
+      toast(`主题保存失败：${err.message}`, 'err');
+    }
   }
 
   let editorThemeId = 'azure';
@@ -364,7 +368,7 @@
     }).join('');
   }
 
-  function saveThemeEditor() {
+  async function saveThemeEditor() {
     captureEditorColors();
     for (const section of THEME_SECTIONS) {
       for (const [key, title] of section.fields) {
@@ -377,11 +381,21 @@
       }
     }
     const id = editorThemeId;
-    themeState.themes[id] = { ...themeState.themes[id], ...editorColors[id] };
-    saveThemeState();
-    applyTheme();
-    closeThemeEditor();
-    toast(`已保存${THEME_LABEL[id]}配色`, 'ok');
+    els.themeEditorSave.disabled = true;
+    try {
+      const res = await api('settings/theme-colors', { theme: id, colors: editorColors[id] });
+      if (res.themes) mergeServerThemes(res.themes);
+      else if (res.colors) mergeServerThemes({ [id]: res.colors });
+      themeState.themes[id] = { ...themeState.themes[id], ...editorColors[id] };
+      applyTheme();
+      closeThemeEditor();
+      toast(`已保存${THEME_LABEL[id]}配色到 config/themes.json`, 'ok');
+    } catch (err) {
+      els.themeEditorError.textContent = err.message || '配色保存失败';
+      els.themeEditorError.hidden = false;
+    } finally {
+      els.themeEditorSave.disabled = false;
+    }
   }
 
   async function api(path, body = {}) {
@@ -1462,6 +1476,7 @@
       const data = await api('state');
       state.platform = data.platform;
       state.dryRun = Boolean(data.dryRun);
+      applyServerTheme(data);
       state.tools = data.tools || [];
       state.downloadSpecs = data.downloadSpecs || {};
       state.defaultDownloadDir = data.defaultDownloadDir || data.downloadDir || '';
@@ -1504,7 +1519,6 @@
     }
   }
 
-  loadThemeState();
   applyTheme();
   loadSidebarWidth();
   initSidebarResizer();

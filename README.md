@@ -78,7 +78,7 @@ chmod +x start.sh
 
 ## 页面布局与功能
 
-左侧为功能目录（可折叠，移动端自动收起为抽屉；右侧分隔线可左右拖拽调整宽度，双击恢复默认 236px，并记住宽度），右侧为当前功能内容。左侧底部提供 **界面配色**：三套主题（澄空工作台 / 芹菜翠绿 / 晴空海蓝）一键切换，点「编辑」可自定义各主题的色板（修改即时预览、支持恢复默认），保存在浏览器本地：
+左侧为功能目录（可折叠，移动端自动收起为抽屉；右侧分隔线可左右拖拽调整宽度，双击恢复默认 236px，宽度保存在浏览器本地），右侧为当前功能内容。左侧底部提供 **界面配色**：三套主题（澄空工作台 / 芹菜翠绿 / 晴空海蓝）一键切换，点「编辑」可自定义各主题的色板（修改即时预览、支持恢复默认），读写项目配置文件 `config/themes.json`：
 
 | 导航项 | 说明 |
 |---|---|
@@ -87,6 +87,17 @@ chmod +x start.sh
 | **离线安装包** | 选择保存目录、勾选要下载的安装包，批量或单项下载；支持全选 / 清空 / 下载缺失 |
 | **执行日志** | 检查结果、安装/下载输出实时滚动，支持复制 / 清空；有新日志时侧边栏显示红点 |
 | **使用说明** | 内置功能概览、快速上手、离线运行说明与运行要求 |
+
+### 界面配色配置（`config/themes.json`）
+
+- 配置文件结构：`{ "theme": "azure", "themes": { "azure": { "--bg": "#F3F7FB", ... }, "celery": {...}, "skyblue": {...} } }`
+- 颜色字段为 EnvKit 的 CSS 变量（如 `--bg`、`--surface`、`--brand`、`--topbar-bg`、`--meta-pill-bg` 等 22 项），颜色使用六位 HEX `#RRGGBB`
+- 可手动编辑该文件；服务端每次读取/保存都会规范化并补齐缺失字段。文件损坏或缺失时自动回退到默认三套主题
+- 接口（均需 `X-App-Token`）：
+  - `POST /api/state`：返回 `theme`、`themes`、`themeConfigPath`
+  - `POST /api/settings/theme`：`{ "theme": "celery" }` 切换当前主题并写回配置
+  - `POST /api/settings/theme-colors`：`{ "theme": "celery", "colors": { "--bg": "#112233" } }` 校验并保存指定主题色板
+- 可用环境变量 `ENVKIT_THEMES_CONFIG=/path/to/themes.json` 指定配置文件位置
 
 ### 环境体检流程
 
@@ -176,10 +187,12 @@ myself-tool-toolDetectionPackage/
 │   ├── server.mjs              # HTTP 服务 + 令牌鉴权 + 任务管理 + 静态资源
 │   ├── tools.mjs               # 工具定义、检查逻辑、跨平台安装逻辑、安装包直链
 │   ├── analyze.mjs             # 项目静态清单分析
+│   ├── theme-config.mjs        # 主题配置读取/校验/保存（config/themes.json）
 │   └── public/
 │       ├── index.html          # 左侧目录 + 右侧视图
 │       ├── app.css
 │       └── app.js
+├── config/themes.json          # 界面配色配置（三套主题色板 + 当前主题）
 ├── tests/                      # 冒烟测试（dry-run）
 ├── downloads/                  # 默认离线安装包目录
 ├── docs/                       # 部署检查脚本与示例手册文档
@@ -193,7 +206,7 @@ myself-tool-toolDetectionPackage/
 npm test
 ```
 
-冒烟测试使用 `ENVKIT_DRY_RUN=1`（模拟安装/下载，不执行真实命令），覆盖静态资源与导航布局检查、令牌/来源校验、工具清单、检查接口（含项目版本阈值覆盖）、安装任务/并发锁/轮询游标/取消、下载任务与绝对目录、项目分析。共 52 项。
+冒烟测试使用 `ENVKIT_DRY_RUN=1`（模拟安装/下载，不执行真实命令），覆盖静态资源与导航布局检查、令牌/来源校验、工具清单、主题配置读写接口与 themes.json 持久化、检查接口（含项目版本阈值覆盖）、安装任务/并发锁/轮询游标/取消、下载任务与绝对目录、项目分析。共 59 项。
 
 ```bash
 ENVKIT_DRY_RUN=1 node app/server.mjs --port 5190   # Linux

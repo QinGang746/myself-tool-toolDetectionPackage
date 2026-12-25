@@ -9,12 +9,16 @@ import { fileURLToPath } from 'node:url';
 import { StringDecoder } from 'node:string_decoder';
 import { DRY_RUN, buildChildEnv, checkTools, getDownloadSpec, getTool, installTool, listDownloadSpecs, listTools } from './tools.mjs';
 import { analyzeProject } from './analyze.mjs';
+import { THEME_IDS, loadThemeConfig, saveThemeConfig, validateThemeColors } from './theme-config.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(HERE, 'public');
 const ROOT_DIR = resolve(HERE, '..');
 const DEFAULT_DOWNLOAD_DIR = 'downloads';
 const DEFAULT_DOWNLOAD_ABS = resolve(ROOT_DIR, DEFAULT_DOWNLOAD_DIR);
+const DEFAULT_THEMES_CONFIG = process.env.ENVKIT_THEMES_CONFIG
+  ? resolve(process.env.ENVKIT_THEMES_CONFIG)
+  : join(ROOT_DIR, 'config', 'themes.json');
 const MAX_BODY = 256 * 1024;
 const MAX_JOB_LINES = 6000;
 const DEFAULT_PORT = 5190;
@@ -553,7 +557,8 @@ function parseArgs(argv) {
   return opts;
 }
 
-export async function startServer({ port = null, token = null, quiet = false } = {}) {
+export async function startServer({ port = null, token = null, quiet = false, configPath = DEFAULT_THEMES_CONFIG } = {}) {
+  const themesConfigPath = resolve(configPath);
   const appToken = token || randomBytes(16).toString('hex');
   const jobManager = createJobManager();
   let actualPort = 0;
@@ -606,7 +611,8 @@ export async function startServer({ port = null, token = null, quiet = false } =
 
   async function handleApi(pathname, body, res) {
     switch (pathname) {
-      case '/api/state':
+      case '/api/state': {
+        const themeCfg = loadThemeConfig(themesConfigPath);
         return sendJson(res, 200, {
           ok: true,
           platform: process.platform,
@@ -617,8 +623,30 @@ export async function startServer({ port = null, token = null, quiet = false } =
           downloadDir: DEFAULT_DOWNLOAD_DIR,
           defaultDownloadDir: DEFAULT_DOWNLOAD_ABS,
           downloadSpecs: listDownloadSpecs(),
+          theme: themeCfg.theme,
+          themes: themeCfg.themes,
+          themeConfigPath: themesConfigPath,
           activeJob: jobManager.getActiveJob(),
         });
+      }
+      case '/api/settings/theme': {
+        const theme = String(body.theme || '');
+        if (!THEME_IDS.includes(theme)) return sendJson(res, 400, { ok: false, message: '不支持的主题配色' });
+        const cfg = loadThemeConfig(themesConfigPath);
+        cfg.theme = theme;
+        const saved = saveThemeConfig(themesConfigPath, cfg);
+        return sendJson(res, 200, { ok: true, theme: saved.theme, themes: saved.themes });
+      }
+      case '/api/settings/theme-colors': {
+        const theme = String(body.theme || '');
+        if (!THEME_IDS.includes(theme)) return sendJson(res, 400, { ok: false, message: '不支持的主题配色' });
+        const checked = validateThemeColors(body.colors);
+        if (!checked.ok) return sendJson(res, 400, { ok: false, message: checked.message });
+        const cfg = loadThemeConfig(themesConfigPath);
+        cfg.themes[theme] = { ...cfg.themes[theme], ...checked.colors };
+        const saved = saveThemeConfig(themesConfigPath, cfg);
+        return sendJson(res, 200, { ok: true, theme, colors: saved.themes[theme], themes: saved.themes });
+      }
       case '/api/check': {
         const ids = Array.isArray(body.ids) && body.ids.length > 0 ? body.ids : listTools().map((t) => t.id);
         const requirements = body.requirements && typeof body.requirements === 'object' && !Array.isArray(body.requirements) ? body.requirements : {};

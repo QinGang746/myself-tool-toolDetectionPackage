@@ -2,7 +2,7 @@
 // 运行：node tests/smoke.mjs
 process.env.ENVKIT_DRY_RUN = '1';
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const { startServer } = await import('../app/server.mjs');
@@ -45,8 +45,11 @@ async function waitJob(id, { until = (j) => j.status !== 'running', timeoutMs = 
   return { job, lines: seen };
 }
 
+const themeCfgDir = mkdtempSync(join(tmpdir(), 'envkit-theme-cfg-'));
+const themeCfgPath = join(themeCfgDir, 'config', 'themes.json');
+
 try {
-  srv = await startServer({ port: 0, token: TOKEN, quiet: true });
+  srv = await startServer({ port: 0, token: TOKEN, quiet: true, configPath: themeCfgPath });
   console.log('EnvKit smoke test');
 
   // static + token injection
@@ -79,6 +82,21 @@ try {
   check('state lists tools', tools.length >= 11 && ['go', 'node', 'postgres', 'git', 'jq', 'rg', 'curl'].every((id) => ids.includes(id)));
   check('state dryRun true', st.data.dryRun === true);
   check('tool defs have fields', tools.every((t) => t.id && t.name && t.category && typeof t.required === 'boolean'));
+
+  // theme config APIs + themes.json persistence
+  check('state exposes theme config', st.data.theme === 'azure' && st.data.themes?.azure?.['--bg'] === '#F3F7FB' && st.data.themes?.azure?.['--meta-pill-bg'] === '#FFFFFF' && st.data.themeConfigPath === themeCfgPath);
+  const thBad = await api('settings/theme', { theme: '__nope__' });
+  check('theme switch unknown -> 400', thBad.status === 400 && thBad.data.ok === false);
+  const thSet = await api('settings/theme', { theme: 'celery' });
+  check('theme switch updates & writes file', thSet.status === 200 && thSet.data.theme === 'celery' && existsSync(themeCfgPath));
+  const thColorBad = await api('settings/theme-colors', { theme: 'celery', colors: { '--bg': 'red' } });
+  check('theme color invalid -> 400', thColorBad.status === 400 && thColorBad.data.ok === false);
+  const thColor = await api('settings/theme-colors', { theme: 'celery', colors: { '--bg': '#112233', '--topbar-bg': '#445566' } });
+  check('theme colors save', thColor.status === 200 && thColor.data.colors?.['--bg'] === '#112233' && thColor.data.colors?.['--topbar-bg'] === '#445566');
+  const savedThemeFile = JSON.parse(readFileSync(themeCfgPath, 'utf8'));
+  check('themes.json persisted', savedThemeFile.theme === 'celery' && savedThemeFile.themes?.celery?.['--bg'] === '#112233' && savedThemeFile.themes?.celery?.['--topbar-bg'] === '#445566');
+  const st2 = await api('state');
+  check('state reflects saved theme', st2.data.theme === 'celery' && st2.data.themes?.celery?.['--bg'] === '#112233');
 
   // check subset
   const chk = await api('check', { ids: ['node', '__nope__'] });
@@ -193,6 +211,7 @@ try {
   console.error('  FAIL unexpected error:', err);
 } finally {
   if (srv) await srv.close();
+  try { rmSync(themeCfgDir, { recursive: true, force: true }); } catch { /* ignore */ }
 }
 
 console.log(`\nSUMMARY: passed=${passed} failed=${failed}`);
