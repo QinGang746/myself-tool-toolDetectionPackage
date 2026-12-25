@@ -1,0 +1,15 @@
+{
+  "name": "envkit",
+  "version": "0.3.0",
+  "private": true,
+  "description": "EnvKit 环境工具箱（本地离线 Web 模式）：环境体检、项目环境分析、批量安装缺失工具、下载离线安装包（Windows/Linux）。",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node app/server.mjs --open",
+    "serve": "node app/server.mjs",
+    "test": "node tests/smoke.mjs"
+  }
+}

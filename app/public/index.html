@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="app-token" content="__APP_TOKEN__">
+  <title>EnvKit 环境工具箱</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="功能目录">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">E</span>
+        <div class="brand-text">
+          <strong>EnvKit</strong>
+          <span>环境工具箱</span>
+        </div>
+      </div>
+      <div class="brand-version"><span class="chip">v0.3.0</span><span>本地离线 · 免安装</span></div>
+
+      <nav class="side-nav" aria-label="主导航">
+        <div class="nav-group">工作台</div>
+        <button type="button" class="nav-item active" data-view="overview">
+          <span class="nav-ico" aria-hidden="true">◈</span><span class="nav-label">环境体检</span>
+          <span class="nav-count" id="nav-checked-count"></span>
+        </button>
+        <button type="button" class="nav-item" data-view="project">
+          <span class="nav-ico" aria-hidden="true">◇</span><span class="nav-label">项目分析</span>
+          <span class="nav-count" id="nav-project-count"></span>
+        </button>
+        <button type="button" class="nav-item" data-view="downloads">
+          <span class="nav-ico" aria-hidden="true">⇩</span><span class="nav-label">离线安装包</span>
+          <span class="nav-count" id="nav-dl-count"></span>
+        </button>
+        <button type="button" class="nav-item" data-view="logs">
+          <span class="nav-ico" aria-hidden="true">▤</span><span class="nav-label">执行日志</span>
+          <span class="nav-dot" id="nav-log-dot" hidden></span>
+        </button>
+        <div class="nav-group">其他</div>
+        <button type="button" class="nav-item" data-view="about">
+          <span class="nav-ico" aria-hidden="true">ⓘ</span><span class="nav-label">使用说明</span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <div class="side-badge"><span class="dot" aria-hidden="true"></span>本地离线 · 零依赖</div>
+        <div class="side-meta" id="meta-platform">检测平台中…</div>
+        <div class="side-meta" id="meta-node">Node --</div>
+        <div class="side-meta">仅监听 127.0.0.1</div>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <button type="button" class="menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+        <div class="topbar-title">
+          <h1 id="page-title">环境体检</h1>
+          <p id="page-sub">本地工具检查 · 一键安装 · 分批执行</p>
+        </div>
+        <div class="topbar-meta">
+          <span class="meta-pill meta-pill-dry" id="meta-dry" hidden>dry-run</span>
+          <span class="meta-pill" id="meta-summary-pill">尚未检查</span>
+        </div>
+      </header>
+
+      <div class="view-container">
+        <!-- ============ 环境体检 ============ -->
+        <section class="view active" id="view-overview" aria-label="环境体检">
+          <section class="summary" aria-label="检查结果汇总">
+            <div class="summary-card">
+              <span class="summary-label">已检查</span>
+              <strong class="summary-value" id="sum-total">—</strong>
+              <span class="summary-sub" id="sum-total-sub">尚未检查</span>
+            </div>
+            <div class="summary-card summary-ok">
+              <span class="summary-label">正常</span>
+              <strong class="summary-value" id="sum-ok">—</strong>
+              <span class="summary-sub">OK</span>
+            </div>
+            <div class="summary-card summary-warn">
+              <span class="summary-label">警告 / 未安装</span>
+              <strong class="summary-value" id="sum-warn">—</strong>
+              <span class="summary-sub">可选工具缺失</span>
+            </div>
+            <div class="summary-card summary-fail">
+              <span class="summary-label">失败</span>
+              <strong class="summary-value" id="sum-fail">—</strong>
+              <span class="summary-sub">必需工具缺失</span>
+            </div>
+            <div class="summary-card summary-job">
+              <span class="summary-label">任务状态</span>
+              <strong class="summary-value summary-value-text" id="sum-job">空闲</strong>
+              <span class="summary-sub" id="sum-job-sub">等待操作</span>
+            </div>
+          </section>
+
+          <section class="toolbar" aria-label="操作栏">
+            <div class="toolbar-group">
+              <button type="button" class="btn" id="btn-select-all">全选</button>
+              <button type="button" class="btn" id="btn-clear">清空</button>
+              <button type="button" class="btn" id="btn-select-missing">仅选未安装</button>
+            </div>
+            <div class="toolbar-group toolbar-main">
+              <button type="button" class="btn btn-outline" id="btn-check-selected">检查选中</button>
+              <button type="button" class="btn btn-primary" id="btn-check-all">一键检查全部</button>
+              <button type="button" class="btn btn-outline" id="btn-install-selected">安装选中</button>
+              <button type="button" class="btn btn-strong" id="btn-install-missing">一键安装缺失</button>
+              <button type="button" class="btn btn-outline" id="btn-download-selected">下载选中安装包</button>
+              <button type="button" class="btn btn-outline" id="btn-download-missing">下载缺失安装包</button>
+              <button type="button" class="btn btn-danger" id="btn-cancel-job" hidden>取消任务</button>
+            </div>
+          </section>
+
+          <section class="panel tools-panel" aria-label="工具列表">
+            <div class="panel-head">
+              <div>
+                <h2>本地工具清单</h2>
+                <p class="panel-sub" id="tools-sub">勾选工具后可分批检查或安装；安装会自动调用系统包管理器</p>
+              </div>
+              <span class="count-badge" id="selected-count">已选 0 项</span>
+            </div>
+            <div id="tool-groups" class="tool-groups">
+              <div class="loading">正在读取工具清单…</div>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ 项目分析 ============ -->
+        <section class="view" id="view-project" aria-label="项目环境自动分析">
+          <section class="panel project-panel" id="project-panel">
+            <div class="panel-head project-head">
+              <div>
+                <h2>项目环境自动分析</h2>
+                <p class="panel-sub">输入任意项目目录，自动识别技术栈并罗列需要安装的运行环境与依赖服务（Go / Node.js / Python / Docker Compose / 数据库 / Java / Rust 等）</p>
+              </div>
+              <span class="count-badge" id="project-badge">未分析</span>
+            </div>
+            <div class="project-form">
+              <input id="project-path" class="dir-input" type="text" spellcheck="false" autocomplete="off"
+                     placeholder="项目目录绝对路径，例如 E:\projects\my-app">
+              <button type="button" class="btn btn-outline" id="btn-pick-project">选择项目目录…</button>
+              <button type="button" class="btn btn-primary" id="btn-analyze">分析项目</button>
+            </div>
+            <div class="project-result" id="project-result" hidden></div>
+          </section>
+          <div class="tips-grid">
+            <div class="tip-card"><h3>支持识别的清单</h3><p><code>go.mod</code>、<code>package.json</code>、<code>requirements.txt</code> / <code>pyproject.toml</code>、<code>docker-compose.yml</code>、<code>Dockerfile</code>、<code>.env.example</code>、<code>prisma/schema.prisma</code>、<code>pom.xml</code>、<code>Cargo.toml</code> 等。</p></div>
+            <div class="tip-card"><h3>分析后能做什么</h3><p>自动勾选本工具支持的所需工具，按项目版本要求执行检查，并可一键下载对应离线安装包。</p></div>
+            <div class="tip-card"><h3>说明</h3><p>仅做静态清单分析，不执行项目代码。本工具目录中无安装器的环境（MySQL / Redis / Java 等）会列出并给出安装提示。</p></div>
+          </div>
+        </section>
+
+        <!-- ============ 离线安装包 ============ -->
+        <section class="view" id="view-downloads" aria-label="离线安装包">
+          <section class="panel dl-panel">
+            <div class="panel-head">
+              <div>
+                <h2>离线安装包下载</h2>
+                <p class="panel-sub">将 Windows 安装包下载到本地目录，便于拷贝到新机器离线安装</p>
+              </div>
+              <span class="count-badge" id="dl-count-badge">—</span>
+            </div>
+            <div class="dl-bar">
+              <div class="dl-dir-box">
+                <span class="dl-dir-label">当前保存目录</span>
+                <code id="dl-current-dir">—</code>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-set-save-dir">选择目录…</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-save-dir">默认目录</button>
+              </div>
+              <div class="toolbar-group">
+                <button type="button" class="btn btn-sm" id="btn-dl-select-all">全选</button>
+                <button type="button" class="btn btn-sm" id="btn-dl-clear">清空</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-dl-selected">下载选中安装包</button>
+                <button type="button" class="btn btn-strong btn-sm" id="btn-dl-missing">下载缺失安装包</button>
+              </div>
+            </div>
+            <div id="dl-table" class="dl-table">
+              <div class="loading">正在读取安装包清单…</div>
+            </div>
+            <div class="dl-footnote" id="dl-footnote">curl 为 Windows 系统内置，playwright 通过 npm 安装，无单一离线安装包；Linux 环境请使用系统包管理器安装。</div>
+          </section>
+        </section>
+
+        <!-- ============ 执行日志 ============ -->
+        <section class="view" id="view-logs" aria-label="执行日志">
+          <section class="panel log-panel">
+            <div class="panel-head log-head">
+              <div>
+                <h2>执行日志</h2>
+                <p class="panel-sub" id="log-sub">检查结果与安装/下载输出会显示在这里</p>
+              </div>
+              <div class="log-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-log">复制日志</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-log">清空</button>
+              </div>
+            </div>
+            <div class="job-banner" id="job-banner" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <div class="job-banner-text">
+                <strong id="job-title">正在执行…</strong>
+                <span id="job-detail">请稍候</span>
+              </div>
+            </div>
+            <div class="log-body" id="log-body" role="log" aria-live="polite">
+              <div class="log-empty" id="log-empty">尚未执行任何操作。<br>点击「一键检查全部」开始体检，或勾选工具后点击「检查选中」。</div>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ 使用说明 ============ -->
+        <section class="view" id="view-about" aria-label="使用说明">
+          <div class="about-grid">
+            <section class="panel about-card">
+              <h2>EnvKit 是什么</h2>
+              <p>EnvKit 是一个可离线运行的本地开发环境工具箱：自动检查本机开发工具与运行时，一键勾选分批检查 / 安装，下载 Windows 离线安装包，并能分析任意项目目录、列出项目所需环境。</p>
+              <ul class="about-list">
+                <li>零 npm 依赖、无数据库、无需安装：拷贝整个文件夹即可运行</li>
+                <li>仅监听 <code>127.0.0.1</code>，API 使用随机会话令牌 + 同源校验</li>
+                <li>Windows 使用 <code>winget</code> 强制官方源安装；Linux 自动适配 <code>apt / dnf / yum</code></li>
+              </ul>
+            </section>
+            <section class="panel about-card">
+              <h2>快速上手</h2>
+              <ol class="about-list">
+                <li><b>环境体检</b>：点击「一键检查全部」→「仅选未安装」→「一键安装缺失」</li>
+                <li><b>项目分析</b>：选择任意项目目录 →「分析项目」→ 按需勾选、检查、下载或安装</li>
+                <li><b>离线安装包</b>：选择保存目录后批量下载安装包，拷贝到新机器即可离线安装</li>
+                <li><b>执行日志</b>：查看检查、安装、下载的实时输出与进度，可复制或清空</li>
+              </ol>
+            </section>
+            <section class="panel about-card">
+              <h2>离线运行说明</h2>
+              <p>本工具所有页面资源（HTML / CSS / JS）均为本地文件，不依赖 CDN 与外网字体，页面打开本身完全离线。</p>
+              <p>检查本地工具可完全离线进行；安装与下载功能需要访问相应的软件包源或安装包直链。若用于离线机器，可先在联网机器上下载安装包到 <code>downloads/</code> 后整体拷贝。</p>
+              <p class="mono-line">启动：Windows 双击 <code>start.bat</code>；Linux 执行 <code>./start.sh</code></p>
+            </section>
+            <section class="panel about-card">
+              <h2>运行要求</h2>
+              <ul class="about-list">
+                <li>Node.js >= 20（仅运行 Web 服务，无需 <code>npm install</code>）</li>
+                <li>Windows 10/11 或常见 Linux 发行版；Chrome / Edge 浏览器</li>
+                <li>默认端口 <code>5190</code>，被占用时自动顺延 20 个端口</li>
+              </ul>
+              <p class="about-note">项目目录结构：<code>app/</code> 服务与前端、<code>tests/</code> 冒烟测试、<code>downloads/</code> 默认安装包目录、<code>docs/</code> 文档与示例手册、<code>legacy/</code> 旧版脚本。</p>
+            </section>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <span>EnvKit 环境工具箱 · 本地离线 · 零 npm 依赖 · 无需安装</span>
+        <span id="footer-note">平台自动适配：Windows 使用 winget，Linux 使用 apt / dnf</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <h3 id="confirm-title">确认安装</h3>
+      <p class="modal-desc" id="confirm-desc"></p>
+      <ul class="modal-list" id="confirm-list"></ul>
+      <div class="dir-picker" id="confirm-dir-row" hidden>
+        <label for="confirm-dir-input">下载目录</label>
+        <div class="dir-row">
+          <input id="confirm-dir-input" class="dir-input" type="text" spellcheck="false" autocomplete="off" placeholder="例如 D:\installers 或 downloads">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-pick-dir">选择目录…</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-dir-default">默认目录</button>
+        </div>
+        <p class="dir-hint" id="dir-hint">安装包将保存到该目录（不存在会自动创建）。Windows 可点「选择目录…」弹出系统文件夹选择框；也可手动输入绝对路径或项目目录下的相对路径。</p>
+      </div>
+      <div class="modal-note" id="confirm-note"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="confirm-cancel">取消</button>
+        <button type="button" class="btn btn-strong" id="confirm-ok">确认安装</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

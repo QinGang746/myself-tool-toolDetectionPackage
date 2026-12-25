@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARTEX v0.3.15 使用手册</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --text: #1c2129;
+    --text-2: #4b5563;
+    --muted: #8a94a6;
+    --accent: #6d28d9;
+    --accent-2: #8b5cf6;
+    --accent-soft: #f1ecff;
+    --border: #e6e8ee;
+    --code-bg: #f3f4f7;
+    --warn-bg: #fff8e6;
+    --warn-border: #f0c36d;
+    --ok: #059669;
+    --radius: 14px;
+    --sidebar-w: 300px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--sidebar-w);
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 50;
+  }
+  .brand {
+    padding: 22px 22px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: .2px;
+  }
+  .brand-logo {
+    width: 30px; height: 30px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    display: grid; place-items: center;
+    font-size: 15px; font-weight: 800;
+    box-shadow: 0 4px 12px rgba(109,40,217,.28);
+  }
+  .brand-sub {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12.5px;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .chip {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+    border: 1px solid #e2d6ff;
+  }
+  .search-wrap {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: #fafbfc;
+    font-size: 13px;
+    outline: none;
+    color: var(--text);
+  }
+  .search-wrap input:focus {
+    border-color: var(--accent-2);
+    box-shadow: 0 0 0 3px rgba(139,92,246,.14);
+    background: #fff;
+  }
+  nav.toc {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px 30px;
+    scrollbar-width: thin;
+  }
+  .toc-group {
+    margin: 14px 8px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .toc a {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 10px;
+    margin: 1px 0;
+    border-radius: 8px;
+    color: var(--text-2);
+    text-decoration: none;
+    font-size: 13.5px;
+    position: relative;
+    transition: background .15s, color .15s;
+  }
+  .toc a:hover { background: #f4f5f8; color: var(--text); }
+  .toc a.sub { padding-left: 24px; font-size: 13px; color: #5d6675; }
+  .toc a.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .toc a.active::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 8px; bottom: 8px;
+    width: 3px; border-radius: 3px;
+    background: var(--accent);
+  }
+  .toc .num {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    font-size: 12px;
+    min-width: 16px;
+  }
+  .toc a.active .num { color: var(--accent); }
+  .toc-empty {
+    display: none;
+    padding: 16px 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ---------- Main ---------- */
+  .main {
+    margin-left: var(--sidebar-w);
+    min-height: 100vh;
+  }
+  .page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 36px 44px 90px;
+  }
+  .hero {
+    background: linear-gradient(135deg, #ffffff 0%, #f6f1ff 60%, #eff3ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 30px 34px;
+    margin-bottom: 34px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -70px; top: -70px;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(139,92,246,.18), transparent 70%);
+    pointer-events: none;
+  }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    line-height: 1.3;
+    letter-spacing: .3px;
+  }
+  .hero p {
+    margin: 0 0 14px;
+    color: var(--text-2);
+    max-width: 760px;
+  }
+  .hero .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .meta .tag {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .meta .tag b { color: var(--accent); font-weight: 600; }
+
+  section {
+    margin-bottom: 46px;
+    scroll-margin-top: 24px;
+  }
+  section h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 23px;
+    margin: 0 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: .2px;
+  }
+  section h2 .badge-num {
+    display: inline-grid;
+    place-items: center;
+    min-width: 34px; height: 34px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 4px 10px rgba(109,40,217,.22);
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 30px 0 12px;
+    padding-left: 12px;
+    border-left: 4px solid var(--accent-2);
+    scroll-margin-top: 20px;
+  }
+  h4 { font-size: 15.5px; margin: 22px 0 8px; }
+  p { margin: 10px 0; }
+  ul, ol { padding-left: 22px; margin: 8px 0 14px; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--accent-2); }
+  strong { font-weight: 600; }
+  code {
+    font-family: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+    font-size: 13px;
+    background: var(--code-bg);
+    border: 1px solid #e6e8ee;
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: #4c1d95;
+  }
+  pre {
+    background: #1e1b2e;
+    color: #e9e4ff;
+    padding: 16px 18px;
+    border-radius: 12px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.65;
+    border: 1px solid #2d2745;
+  }
+  pre code { background: transparent; border: none; padding: 0; color: inherit; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin: 14px 0;
+    box-shadow: 0 1px 2px rgba(16,24,40,.03);
+  }
+  .card h4 { margin-top: 0; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .grid .card { margin: 0; }
+  .callout {
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin: 16px 0;
+    border: 1px solid #e2d6ff;
+    background: #faf8ff;
+    color: #3d3163;
+    font-size: 14px;
+  }
+  .callout.warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: #6b4e12;
+  }
+  .callout b { font-weight: 700; }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 14px 0 18px;
+    font-size: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: #f8f9fb;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  td, th { overflow-wrap: anywhere; word-break: break-word; }
+  td code { white-space: normal; overflow-wrap: anywhere; }
+
+  /* ---------- Figures ---------- */
+  figure.shot {
+    margin: 20px 0 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 10px 0;
+    box-shadow: 0 10px 30px -18px rgba(16,24,40,.28);
+    overflow: hidden;
+  }
+  figure.shot .img-box {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #eceef3;
+    background: #f0f1f5;
+    cursor: zoom-in;
+    position: relative;
+  }
+  figure.shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: transform .25s ease;
+  }
+  figure.shot .img-box:hover img { transform: scale(1.012); }
+  figure.shot figcaption {
+    padding: 10px 8px 12px;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .no-shot {
+    border: 1px dashed #d8dbe4;
+    background: #fbfbfd;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 12px 0;
+  }
+  .scenario {
+    border-left: 4px solid var(--accent-2);
+  }
+  .scenario h3 {
+    margin-top: 0;
+    border-left: none;
+    padding-left: 0;
+    font-size: 16.5px;
+  }
+  .scenario .field-label {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid #e2d6ff;
+    border-radius: 6px;
+    padding: 1px 8px;
+    margin: 10px 0 2px;
+  }
+  .scenario p { margin: 6px 0; }
+  .scenario ul, .scenario ol { margin: 4px 0 10px; }
+  .scenario li { margin: 4px 0; font-size: 14.2px; }
+  .scenario-table td:first-child {
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  /* tabs-like pill row in doc */
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .pill {
+    font-size: 12.5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #f1f2f6;
+    color: var(--text-2);
+    border: 1px solid #e6e8ee;
+  }
+
+  /* lightbox */
+  .lightbox {
+    position: fixed; inset: 0;
+    background: rgba(12, 10, 24, .82);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 30px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 96vw;
+    max-height: 92vh;
+    border-radius: 10px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.5);
+    background: #fff;
+  }
+  .lightbox .close-hint {
+    position: absolute; top: 16px; right: 22px;
+    color: #fff; font-size: 13px; opacity: .75;
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .menu-btn {
+    display: none;
+    position: fixed;
+    top: 14px; left: 14px;
+    z-index: 60;
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    box-shadow: 0 4px 14px rgba(16,24,40,.12);
+    font-size: 19px;
+    cursor: pointer;
+  }
+
+  @media (max-width: 980px) {
+    :root { --sidebar-w: 280px; }
+    .sidebar { transform: translateX(-100%); transition: transform .22s ease; box-shadow: 12px 0 40px rgba(16,24,40,.16); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .menu-btn { display: block; }
+    .page { padding: 64px 18px 70px; }
+    .hero { padding: 22px; }
+    section h2 { font-size: 20px; }
+    table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    pre { max-width: 100%; }
+  }
+  @media print {
+    .sidebar, .menu-btn { display: none; }
+    .main { margin-left: 0; }
+    .page { max-width: none; padding: 0; }
+    figure.shot, .card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<button class="menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-title">
+      <span class="brand-logo">A</span>
+      <span>ARTEX 使用手册</span>
+    </div>
+    <div class="brand-sub">
+      <span class="chip">v0.3.15</span>
+      <span>AI 自主渗透测试系统</span>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <input id="tocSearch" type="search" placeholder="搜索章节…" autocomplete="off">
+  </div>
+  <nav class="toc" id="toc">
+    <div class="toc-group">入门</div>
+    <a href="#quick-start"><span class="num">1</span>快速开始</a>
+    <a href="#overview"><span class="num">2</span>界面总览</a>
+    <div class="toc-group">功能</div>
+    <a href="#dashboard"><span class="num">3.1</span>仪表盘</a>
+    <a href="#chat"><span class="num">3.2</span>对话</a>
+    <a href="#tasks"><span class="num">3.3</span>任务</a>
+    <a href="#task-detail"><span class="num">3.4</span>任务详情</a>
+    <a href="#task-sessions" class="sub">会话</a>
+    <a href="#task-overview" class="sub">总览</a>
+    <a href="#task-graph" class="sub">探索链路</a>
+    <a href="#task-broadcast" class="sub">播报</a>
+    <a href="#task-findings" class="sub">发现 / 复测 / 报告</a>
+    <a href="#task-assets" class="sub">测试资产 / 资产覆盖图</a>
+    <a href="#findings"><span class="num">3.5</span>发现</a>
+    <a href="#traffic"><span class="num">3.6</span>流量</a>
+    <a href="#commands"><span class="num">3.7</span>工具执行</a>
+    <a href="#llm-records"><span class="num">3.8</span>LLM 录制</a>
+    <a href="#assets"><span class="num">3.9</span>资产</a>
+    <a href="#sync"><span class="num">3.10</span>资产同步</a>
+    <a href="#workspace"><span class="num">3.11</span>工作空间</a>
+    <div class="toc-group">系统</div>
+    <a href="#sys-llm"><span class="num">4.1</span>LLM 配置</a>
+    <a href="#sys-agents"><span class="num">4.2</span>Agent</a>
+    <a href="#sys-mcp"><span class="num">4.3</span>MCP</a>
+    <a href="#sys-skills"><span class="num">4.4</span>Skill</a>
+    <a href="#sys-tools"><span class="num">4.5</span>工具</a>
+    <a href="#sys-notify"><span class="num">4.6</span>通知推送</a>
+    <a href="#sys-intercept"><span class="num">4.7</span>拦截规则</a>
+    <a href="#sys-asset-intercept"><span class="num">4.8</span>资产拦截</a>
+    <a href="#sys-approvals"><span class="num">4.9</span>审批记录</a>
+    <a href="#sys-logs"><span class="num">4.10</span>日志</a>
+    <a href="#sys-settings"><span class="num">4.11</span>系统配置</a>
+    <div class="toc-group">进阶</div>
+    <a href="#workflow">5 典型使用流程</a>
+    <a href="#faq">6 常见问题与排查</a>
+    <a href="#scenarios">7 测试场景（验收）</a>
+    <div class="toc-empty" id="tocEmpty">没有匹配的章节</div>
+  </nav>
+</aside>
+
+<main class="main">
+<div class="page">
+
+  <header class="hero">
+    <h1>ARTEX v0.3.15 使用手册</h1>
+    <p>ARTEX 是一套 AI 自主渗透测试系统：由 planner（规划者）、worker（执行者）、goals（目标拆解）、mainagent（人在环路主 Agent）、retester（漏洞复测）等 Agent 协同工作，把目标、意图、事实、漏洞与资产沉淀成「探索图 + 资产图」双图，并在界面上全过程可视、可干预。</p>
+    <div class="meta">
+      <span class="tag">适用版本 <b>v0.3.15</b></span>
+      <span class="tag">默认地址 <b>http://localhost:8787</b></span>
+      <span class="tag">配套文档 <b>ARTEX使用手册.md</b></span>
+    </div>
+  </header>
+
+  <div class="callout warn">
+    ⚠️ <b>合规提示：</b>软件采用 AGPL-3.0 协议，仅供个人学习、代码研究与<b>本地隔离环境</b>中的技术验证。禁止对任何线上系统、网站或第三方系统发起扫描、探测、利用或攻击。
+  </div>
+
+  <!-- ================= 1 ================= -->
+  <section id="quick-start">
+    <h2><span class="badge-num">1</span>快速开始</h2>
+
+    <h3 id="qs-env">1.1 准备环境</h3>
+    <table>
+      <thead><tr><th>组件</th><th>要求</th></tr></thead>
+      <tbody>
+        <tr><td>Go</td><td>1.26.3 及以上（源码编译时需要）</td></tr>
+        <tr><td>Node.js</td><td>20+（构建前端时需要）</td></tr>
+        <tr><td>PostgreSQL</td><td>16（数据库强依赖，默认 5432 端口）</td></tr>
+        <tr><td>浏览器</td><td>新版 Chrome / Edge</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="qs-run">1.2 启动（Windows 源码编译方式）</h3>
+    <pre><code># 1) 首次：构建内嵌前端
+cd web
+$env:NEXT_EXPORT='1'; npm ci; npm run build
+cd ..
+Copy-Item -Recurse -Force web\out server\webui\dist
+
+# 2) 编译单二进制（内嵌前端）
+$env:CGO_ENABLED='0'
+go build -tags embedui -o artex.exe ./cmd/artex
+
+# 3) 启动（守护脚本，一键更新依赖它重启）
+.\start.bat</code></pre>
+
+    <p><code>config.json</code> 放在项目根目录（或 <code>artex.exe</code> 同级目录）：</p>
+    <pre><code>{
+  "database": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "user": "artex",
+    "password": "你的数据库密码",
+    "dbname": "artex",
+    "sslmode": "disable"
+  }
+}</code></pre>
+    <ul>
+      <li>环境变量 <code>ARTEX_PG_DSN</code> 优先级高于 <code>config.json</code>。</li>
+      <li>默认参数：<code>-addr :8787</code>（前端 + API）、<code>-proxy 127.0.0.1:8788</code>（流量录制代理）。</li>
+      <li>数据库迁移无需手动执行：每次启动会幂等重跑 <code>schema.sql</code>。</li>
+      <li>开发模式：<code>./dev.sh</code> 同时起后端 <code>:8787</code>、代理 <code>:8788</code>、前端 <code>next dev</code> <code>:5173</code>。</li>
+    </ul>
+
+    <h3 id="qs-login">1.3 首次登录</h3>
+    <ol>
+      <li>浏览器打开 <code>http://localhost:8787</code>。</li>
+      <li>首次使用会进入初始化页 <code>/setup</code>：为管理员账户设置密码（至少 8 位）。</li>
+      <li>之后进入登录页：输入用户名（固定为 <code>ARTEX</code>）与密码；登录前需完整滚动阅读《使用须知与免责声明》并勾选「我已阅读并同意」。</li>
+      <li>登录后进入主界面：左侧导航栏，顶部可折叠侧边栏、全局搜索（Ctrl/⌘+J）、切换主题、打开账户菜单。</li>
+    </ol>
+
+    <h3 id="qs-llm">1.4 配置 LLM（必做）</h3>
+    <p>在「系统 → LLM」新建配置并设为激活，或启动时设置环境变量：</p>
+    <pre><code>export ANTHROPIC_API_KEY=sk-...
+# 或 OPENAI_API_KEY=sk-...</code></pre>
+    <p>Agent 的运行依赖 LLM，未配置时新建任务会因无法调用模型而失败。</p>
+
+    <h3 id="qs-first">1.5 跑第一个任务</h3>
+    <ol>
+      <li>点击右上角「+ 新建任务」。</li>
+      <li>填写<b>描述</b>（测试对象与背景）与<b>目标</b>（要达成什么），可选填名称、分类、关联企业资产范围等。</li>
+      <li>点击「创建」。任务开始运行后：在「任务详情 → 会话」看主 Agent / Planner / 各 Worker 的对话与工具调用；在「探索链路」看意图、事实、漏洞如何串联；在「总览」看目标进度与运行状态；在「发现」「流量」「资产」页汇总查看产出。</li>
+      <li>可在会话里直接给主 Agent 或某个 Worker 发消息干预执行方向。</li>
+    </ol>
+  </section>
+
+  <!-- ================= 2 ================= -->
+  <section id="overview">
+    <h2><span class="badge-num">2</span>界面总览</h2>
+    <div class="grid">
+      <div class="card">
+        <h4>顶部栏</h4>
+        <p>折叠侧边栏按钮、全局搜索（Ctrl/⌘+J）、设置快捷入口、明暗主题切换、用户头像菜单（修改密码、退出）。</p>
+      </div>
+      <div class="card">
+        <h4>左侧导航 · 功能</h4>
+        <p>仪表盘、对话、任务、发现、流量、工具执行、LLM 录制、资产、资产同步、工作空间。</p>
+      </div>
+      <div class="card">
+        <h4>左侧导航 · 系统</h4>
+        <p>LLM、Agent、MCP、Skill、工具、通知推送、拦截规则、资产拦截、审批记录、日志、系统配置。</p>
+      </div>
+    </div>
+    <div class="callout">「发现 / 拦截规则」等菜单旁可能带橙色角标，表示有待处理事项（如待审批数量）。</div>
+  </section>
+
+  <!-- ================= 3.1 ================= -->
+  <section id="dashboard">
+    <h2><span class="badge-num">3.1</span>仪表盘</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/dashboard.png" alt="仪表盘"></div>
+      <figcaption>仪表盘：总览指标卡、LLM Token 消耗、活动流与最新发现</figcaption>
+    </figure>
+    <p>仪表盘是系统全局状态总览，实时刷新：</p>
+    <ul>
+      <li><b>顶部指标卡</b>：活跃任务（探索 / 暂停 / 完成）、确认发现（严重 / 高危 / 中危 / 低危）、资产节点（跨任务共享）、流量交互（已录制 HTTP 请求与代理是否录制中）、Token 用量（含缓存）。</li>
+      <li><b>LLM Token 消耗</b>：顶部按 LLM 配置分栏（全部 / 默认 / 各 Profile）；展示合计（输入+输出）、输入（未命中）、缓存命中、输出及缓存命中率；右上角可切换 7 天 / 30 天 / 3 月 / 6 月 / 1 年，柱状图按天展示。</li>
+      <li><b>数据源开关</b>：「旧版」来自 activity 统计（含历史任务，中断消耗不计、无法精确到模型）；「新版」来自 <code>llm_usage</code> 计量账本（逐次调用精确、含中断消耗，仅覆盖启用后的数据）。</li>
+      <li><b>活动流</b>：最新 Agent 行为事件，可按 <code>tool_use</code>、<code>tool_result</code>、<code>text</code>、<code>thinking</code>、<code>result</code> 等筛选，点「查看任务」跳转。</li>
+      <li><b>发现</b>：最新确认漏洞列表，点击进入漏洞详情。</li>
+      <li><b>任务表格</b>：任务、引擎、目标进度、在途、最近活动。</li>
+      <li><b>资产分布 / 流量状态码 / 最近请求</b>：资产按类型统计、HTTP 状态码分布。</li>
+      <li><b>系统状态 &amp; 待审批</b>：配置是否齐全、流量捕获开关、激活模型、待审批拦截数量。</li>
+    </ul>
+    <p>右上角「+ 新建任务」为快捷入口。</p>
+  </section>
+
+  <!-- ================= 3.2 ================= -->
+  <section id="chat">
+    <h2><span class="badge-num">3.2</span>对话</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/chat.png" alt="对话"></div>
+      <figcaption>对话页：左侧会话列表，右侧与 Agent 的对话区</figcaption>
+    </figure>
+    <p>面向人机协作的「人在环路」对话页，可与主 Agent 或自定义会话 Agent 交流：</p>
+    <ul>
+      <li><b>左侧对话列表</b>：「+ 新建对话」；双击重命名、右键菜单可置顶 / 取消置顶 / 删除；运行中的对话显示状态标记；支持「多选」批量删除、按 Agent 筛选对话、加载更多。</li>
+      <li><b>右侧对话区</b>：底部选择 Agent（如主 Agent、自定义 helper）与 LLM 配置（可点「更换」切换）；输入框支持 <code>@</code> 引用记录 / 漏洞 / 资产等，支持上传附件文件（随下一条消息发送）；Enter 发送、Shift+Enter 换行（键位可由系统设置决定）。</li>
+      <li>Agent 运行中可点击停止按钮；运行中可输入 <code>/btw</code> 发送<b>旁路问题</b>（不打断主任务）。</li>
+      <li>显示循环轮次（模型调用次数）与 Token 消耗。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 3.3 ================= -->
+  <section id="tasks">
+    <h2><span class="badge-num">3.3</span>任务</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/tasks.png" alt="任务列表"></div>
+      <figcaption>任务列表：搜索、状态筛选、目标进度、漏洞分档与行内操作</figcaption>
+    </figure>
+    <p>任务列表集中管理所有扫描任务：</p>
+    <ul>
+      <li><b>顶部工具条</b>：搜索（任务名称 / 描述 / ID）、状态筛选、任务分类筛选、「+ 新建任务」。</li>
+      <li><b>表格列</b>：ID、名称、描述、目标、目标进度（已完成目标 / 总目标）、漏洞（严/高/中/低分档着色）、状态、运行中 Worker、创建时间、运行时长、操作。</li>
+      <li><b>状态</b>：已创建、排队中、运行中、已暂停、已完成、失败、已超时。</li>
+      <li><b>行内操作</b>：「进入 →」打开任务详情；暂停 / 继续；置顶 / 取消置顶；重命名；归档；删除。</li>
+      <li><b>批量操作</b>（勾选后）：批量暂停 / 继续、修改分类、归档、批量删除，一次最多控制 100 个任务。删除时可选是否一并清理关联资产、流量、任务文件、漏洞、LLM 请求/响应记录。</li>
+      <li><b>任务分类</b>：可在筛选器或新建任务时即时创建，用于筛选和归档，不影响 Agent 执行。</li>
+      <li><b>并发设置</b>：限制同时运行的任务数，超出上限的新任务按创建顺序排队，空位出现后自动启动（默认关闭）。</li>
+      <li><b>已归档页签</b>：归档会停止任务调度，把图谱、LLM 历史、文件及独占资产和流量压缩到本地冷存储；可从「已归档」还原。</li>
+    </ul>
+
+    <h3 id="task-create">新建任务抽屉</h3>
+    <table>
+      <thead><tr><th>字段</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>任务模板</td><td>可套用已保存的任务模板（描述、目标、分类、拦截规则）</td></tr>
+        <tr><td>名称（可选）</td><td>便于识别的任务名</td></tr>
+        <tr><td>任务分类</td><td>单选分类，用于筛选和归档</td></tr>
+        <tr><td>描述</td><td>测试对象与背景；可上传文件，上传后把绝对路径追加到描述末尾，供 worker 用 Read/Bash 打开</td></tr>
+        <tr><td>目标</td><td>要达成的结果，如「拿下后台管理权限」</td></tr>
+        <tr><td>关联任务</td><td>最多关联若干任务，实时只读继承其黑板、资产范围及相关流量；新任务写入独立黑板</td></tr>
+        <tr><td>关联企业资产范围</td><td>创建时把所选企业已有资产加入「测试资产」，并把域名、IP、CIDR、ICP 和企业关键词提供给 Agent 作为范围上下文</td></tr>
+        <tr><td>任务级资产拦截 / 允许规则</td><td>仅本任务生效；先匹配拦截规则，命中即禁止测试；配置了「允许」规则时须命中才放行</td></tr>
+        <tr><td>LLM 配置链</td><td>按顺序故障转移：第一项为当前配置，仅在明确额度不足时切换下一项</td></tr>
+        <tr><td>高级设置</td><td>任务超时（分钟，到点优雅收尾）、planner 心跳（分钟，默认 10）、直接下发首个意图（CTF 等单 work 场景推荐）、资产覆盖度功能开关（默认开）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ================= 3.4 ================= -->
+  <section id="task-detail">
+    <h2><span class="badge-num">3.4</span>任务详情</h2>
+    <p>点击任务行「进入 →」进入任务详情。顶部展示任务名称、ID、LLM 配置按钮（查看或切换任务配置链）、状态徽章、暂停 / 继续、归档；下方为多个页签：</p>
+    <div class="pills">
+      <span class="pill">会话</span><span class="pill">总览</span><span class="pill">探索链路</span><span class="pill">播报</span><span class="pill">发现</span><span class="pill">复测</span><span class="pill">测试资产</span><span class="pill">资产覆盖图</span><span class="pill">拦截审批</span><span class="pill">报告</span>
+    </div>
+
+    <h3 id="task-sessions">3.4.1 会话</h3>
+    <figure class="shot">
+      <div class="img-box"><img src="images/sessions.png" alt="任务会话"></div>
+      <figcaption>会话页签：左侧列出主 Agent / Planner / Workers，右侧展示对话与工具调用记录</figcaption>
+    </figure>
+    <ul>
+      <li><b>左侧会话列表</b>：主 Agent（编排会话）、规划 Planner（态势研判）、各 Worker（#1、#2…，带执行状态图标：运行中 / 待领取 / 完成 / 取消停止 / 出错 / 步数耗尽）、系统事件（如 LLM 故障转移）；顶部显示任务总 Token（输入 / 缓存 / 输出）。</li>
+      <li><b>右侧记录区</b>：查看 Agent 的完整对话、工具调用与输出；向上滚动加载更早历史；显示实时连接状态。</li>
+      <li><b>人工干预</b>：给主 Agent 发消息引导探索方向或介入流程（可上传附件、可发旁路问题）；给指定 Worker 发消息调整执行方向，支持「暂停当前 Worker」「直接继续执行」。</li>
+      <li><b>删除 Worker 意图</b>：假删除（标记 deleted 并记录原因，保留节点与产出）或真删除（物理移除该意图及仅由它支撑的下游节点，不可恢复），需填写删除原因。</li>
+      <li><b>新建主 Agent 会话</b>：归档当前会话，以干净上下文继续，任务图谱、资产、目标不受影响。</li>
+    </ul>
+
+    <h3 id="task-overview">3.4.2 总览</h3>
+    <ul>
+      <li><b>任务描述与目标</b>：回看创建时的原始描述与目标。</li>
+      <li><b>目标管理</b>：查看 / 新增 / 修改 / 删除探索目标（可标记漏洞类）；新增与修改会通知规划者并复活任务。</li>
+      <li><b>操作约束</b>：allow / deny 条目，框定 planner / worker 的探索边界（如「仅测当前端口」），改动在下一轮规划生效。</li>
+      <li><b>资产测试覆盖度</b>：粗估的已测 / 范围内资产比例。</li>
+      <li><b>用量</b>：按模型统计的 token 用量（输入 / 输出 / 缓存读 / 命中率 / 调用次数）。</li>
+      <li><b>测试范围</b>：域名 / 网段 / ICP 备案 / 企业关键词等，作为覆盖度分母与授权边界，可手动增删。</li>
+      <li><b>运行状态</b>：心跳、运行中 Worker、最近活动、完成时间、进行中意图、确认漏洞、最近发现。</li>
+      <li><b>被拦 / 出错意图</b>：列出因 LLM 网络问题等被阻塞的意图，可单条「重跑」或「全部重跑」（意图置回 open 重新认领执行，已写回图谱的数据保留；任务终态 / 暂停会自动复活）。</li>
+      <li><b>任务级资产拦截 / 允许</b>：仅本任务生效的规则列表，支持新增、行内编辑、删除、启用开关。</li>
+    </ul>
+
+    <h3 id="task-graph">3.4.3 探索链路</h3>
+    <figure class="shot">
+      <div class="img-box"><img src="images/graph.png" alt="探索链路"></div>
+      <figcaption>探索链路：起点、目标、意图、事实、漏洞、提示节点与派生关系</figcaption>
+    </figure>
+    <ul>
+      <li><b>节点类型</b>：起点（任务根事实）、目标、意图、事实、漏洞、提示。</li>
+      <li><b>连线语义</b>：派生、意图链、产出、证明。</li>
+      <li><b>状态</b>：已完成、执行中、已达成、已确认、已否定、已排除、待采纳、已采纳、生效中、已替代等，按颜色区分。</li>
+      <li><b>交互</b>：可拖拽节点、滚轮缩放，左下角缩放 / 适配按钮，右下角小地图；用于直观回答「哪个方向派生自哪些事实、产出了什么」。</li>
+    </ul>
+
+    <h3 id="task-broadcast">3.4.4 播报</h3>
+    <ul>
+      <li>以时间轴流水形式展示探索过程，按天分组；支持搜索（内容 / 来源 / 节点 id）、切换排序（最新在前 / 最早在前）、暂停 / 恢复自动刷新。</li>
+      <li>最新在前第 1 页为直播位，离开直播位时有「N 条新播报 · 回到最新」提示。</li>
+      <li>每条播报可展开查看上下游（由此而来 / 由此产生）节点名片、摘要、payload 片段、涉及资产；可按节点类型筛选，支持分页。</li>
+    </ul>
+
+    <h3 id="task-findings">3.4.5 发现 / 复测 / 报告</h3>
+    <div class="grid">
+      <div class="card">
+        <h4>发现</h4>
+        <p>列出本任务（及直接关联任务）的确认漏洞：漏洞名称、类别、严重程度、状态、发现时间；支持按发现时间正序 / 倒序；可展开查看证据 / PoC、流量证据，点击「详情」进入漏洞详情页。</p>
+      </div>
+      <div class="card">
+        <h4>复测</h4>
+        <p>分页选择本任务漏洞，查看历次复测结论与证据；点「发起复测」可填写修复版本、测试条件或限制，系统创建独立的复测 Agent（retester）会话。结论分为「仍可复现」「已修复」「无法确认」；成功完成且结论为「已修复」时，漏洞处置状态自动改为「已修复」，原始证据和报告保留。复测中复用已有会话。</p>
+      </div>
+      <div class="card">
+        <h4>报告</h4>
+        <p>展示自动生成的渗透测试报告（Markdown），支持一键复制。</p>
+      </div>
+    </div>
+
+    <h3 id="task-assets">3.4.6 测试资产与资产覆盖图</h3>
+    <div class="card">
+      <h4>测试资产</h4>
+      <ul>
+        <li>展示任务已登记的测试范围（关联了多少域名 / IP 资产）。</li>
+        <li>资产按类型分页展示：根域名、子域名、应用、服务、接口（含绑定域名、解析值、开放端口、状态码、标题、指纹等字段）。</li>
+        <li>「新增测试资产」：每行一条，自动识别域名、IP、CIDR、ICP 备案和关键词，域名和 IP 会创建或复用全局资产。</li>
+        <li>可将资产「移出当前任务」（全局资产、关联流量和历史黑板锚点保留）。</li>
+      </ul>
+    </div>
+    <figure class="shot">
+      <div class="img-box"><img src="images/assets_test.png" alt="资产覆盖图"></div>
+      <figcaption>资产覆盖图：力导向布局，已测高亮、未测灰色、范围外淡灰虚线，灰点「⋯」可展开</figcaption>
+    </figure>
+    <ul>
+      <li>层级：企业 → 根域名 → 子域名 → 服务 → 端点（应用）。</li>
+      <li>状态配色：<b>已测 = 实色高亮</b>，<b>范围内未测 = 灰色</b>，<b>范围外 / 折叠 = 淡灰虚线</b>；灰色「⋯」为折叠节点，点击可展开更多子节点。</li>
+      <li>左上角图例与统计（范围内 N · 已测 N），可点刷新；点击节点在抽屉中查看资产属性、关联意图 / 事实 / 发现、原始数据；折叠节点展示隐藏列表并支持「展示更多」。</li>
+      <li>覆盖度功能关闭时仍出图，但抹平状态、不显示测试进度。</li>
+    </ul>
+
+    <h3 id="task-intercept">3.4.7 拦截审批</h3>
+    <p>查看本任务执行过程中被拦截规则 / 模型兜底判定拦下的工具调用与待审批项，可在此审批放行或拒绝（也汇总在「系统 → 审批记录」）。</p>
+  </section>
+
+  <!-- ================= 3.5 ================= -->
+  <section id="findings">
+    <h2><span class="badge-num">3.5</span>发现</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/findings.png" alt="发现列表"></div>
+      <figcaption>发现页：跨任务漏洞汇总、严重度分档统计与筛选</figcaption>
+    </figure>
+    <p>跨任务漏洞汇总页：</p>
+    <ul>
+      <li><b>顶部统计卡</b>：发现总数、严重、高危、中危、低危、涉及任务。</li>
+      <li><b>三种视图</b>：平铺（默认，跨任务大表）；按任务分组（按任务折叠分组，每组独立分页）；按资产（左侧资产树：企业 → 根域名 → 子域名 → 应用 → 服务 / 接口，右侧为所选资产子树下的发现；资产树支持关键词过滤、展开 / 折叠、刷新与计数）。</li>
+      <li><b>筛选与排序</b>：严重等级、全部类型、排序字段（严重度 / 时间）与方向。</li>
+      <li><b>行内展开</b>：摘要 / 证据 / PoC、详细报告 Markdown（懒加载）、可编辑漏洞名称 / 类别 / 严重等级并保存。</li>
+    </ul>
+    <div class="grid">
+      <div class="card"><h4>查看详情</h4><p>进入漏洞详情页：左栏摘要、证据 / PoC、流量证据、详细报告；右栏可编辑严重等级、处理状态、漏洞类型、涉及资产等；另有「链路图」页签回溯从任务初始节点到漏洞节点的攻击链路。</p></div>
+      <div class="card"><h4>复测 / 深入</h4><p>复测：在独立会话中复测漏洞（复测中可点入会话）。深入：创建高优先级 Worker 意图继续深入。</p></div>
+      <div class="card"><h4>删除与导出</h4><p>删除需二次确认，同时从发现列表、任务发现页签与探索图移除。勾选后可导出：范围「当前筛选 / 全部 / 选中」，格式 md 单文件、md 分文件 zip、csv、json。</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 3.6 ================= -->
+  <section id="traffic">
+    <h2><span class="badge-num">3.6</span>流量</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/traffic.png" alt="流量"></div>
+      <figcaption>流量页：全局录制代理捕获的 HTTP 往来，可按 host、方法、状态码等筛选</figcaption>
+    </figure>
+    <ul>
+      <li><b>右上角</b>：录制中 / 已停用标识、代理端口（默认 8788）、流量总数。</li>
+      <li><b>左侧目标列表</b>：按 host 分组，显示数据包数量（可切换正序 / 倒序），可选择目标批量删除或删除该目标全部流量。</li>
+      <li><b>筛选</b>：host 输入、全局搜索（URL / 方法 / 类型 / 状态码）、方法筛选、高级筛选（响应内容正文关键词 ≥3 字、路径、状态码或 <code>2xx</code> 分桶、响应长度范围）、清除筛选。</li>
+      <li><b>列表</b>：时间、host、方法、URL、状态码、content-type、响应长度；支持分页与每页条数，表头可按时间 / 状态码 / 响应长度排序。</li>
+      <li><b>详情与关联</b>：点击某条流量查看请求 Request 与响应 Response 报文；勾选流量后可将其绑定为漏洞证据。</li>
+      <li><b>清空全部</b>：忽略当前筛选永久删除全部流量记录并压实存储释放磁盘空间（已绑定到漏洞的流量证据在独立证据库，不受影响）。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 3.7 ================= -->
+  <section id="commands">
+    <h2><span class="badge-num">3.7</span>工具执行</h2>
+    <div class="no-shot">本页无独立截图，界面上方为搜索与筛选，下方为调用记录表格。</div>
+    <ul>
+      <li>展示所有工具调用记录：搜索工具 / 参数、按任务 ID 筛选；列表含时间、任务、工具、输入、成功 / 失败。</li>
+      <li>点击行查看「工具执行详情」（输入 Input / 输出 Output）。</li>
+      <li>右上角「统计」弹窗：按当前筛选条件汇总各工具调用次数（不分页）。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 3.8 ================= -->
+  <section id="llm-records">
+    <h2><span class="badge-num">3.8</span>LLM 录制</h2>
+    <div class="no-shot">本页无独立截图，界面为任务选择栏 + 调用记录列表 + 请求/响应详情面板。</div>
+    <ul>
+      <li>查看与 provider 实际收发的 LLM 请求 / 响应记录；右上角显示录制中 / 已关闭状态。</li>
+      <li>按任务筛选、搜索 Session ID；列表字段：时间、任务、延迟。</li>
+      <li>点开记录可在「归一化视图」与「HTTP 原文视图（SSE）」间切换，支持复制内容。</li>
+      <li>可删除某任务的全部 LLM 对话记录（含请求 / 响应原文，不可撤销）。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 3.9 ================= -->
+  <section id="assets">
+    <h2><span class="badge-num">3.9</span>资产</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/assets.png" alt="资产"></div>
+      <figcaption>资产页：按企业 / 根域名 / IP / 子域名 / 应用 / 服务 / 接口分类管理全局资产</figcaption>
+    </figure>
+    <ul>
+      <li>顶部显示资产总数与「刷新」「新增企业」；类型页签：企业、根域名、IP、子域名、应用、服务、接口。</li>
+      <li><b>企业</b>：列为资产数、资产范围、操作；新增 / 编辑企业可填写企业名称、资产范围（域名、IP / 网段、ICP 备案、关键词等）与归属依据——ICP 精确匹配资产，企业关键词仅作为 Agent 提示；支持「编辑（覆盖）资产范围」「追加资产范围」；删除企业时可选择是否同时删除其下所有资产。</li>
+      <li><b>其他类型</b>：根域名（域名 / 备案 / 归属企业）、子域名（解析类型 / 解析值 / 绑定域名 / 开放端口）、IP、应用（应用名 / 分类）、服务（端口 / 状态码 / 标题 / 指纹 / 认证）、接口（方法 / 完整地址 / 参数）；支持勾选批量删除。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 3.10 ================= -->
+  <section id="sync">
+    <h2><span class="badge-num">3.10</span>资产同步</h2>
+    <div class="no-shot">本页无独立截图，界面分为上方「数据源状态卡」与下方「同步工作区」。</div>
+    <p>从外部数据源（ScopeSentry）同步资产数据，免去重复收集：</p>
+    <ul>
+      <li><b>数据源状态卡</b>：尚未创建时点「创建数据源」（会新增一个占位 MCP）；填写 MCP 地址与 API Key，点「保存并启用」；状态显示：未创建 / 未配置 / 未启用 / 已连接 / 不可达 / 已发现工具。</li>
+      <li><b>同步工作区</b>：维度切换按项目 / 按任务；勾选要同步的资产类型（域名、子域、IP、端口、站点、端点等）；搜索并勾选项目或任务，点「同步选中」；按项目建立企业并写入资产范围，完成时提示入库条数 / 错误信息。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 3.11 ================= -->
+  <section id="workspace">
+    <h2><span class="badge-num">3.11</span>工作空间</h2>
+    <div class="no-shot">本页无独立截图，界面为目录面包屑 + 文件列表 + 在线查看/编辑面板。</div>
+    <ul>
+      <li>管理任务工作目录中的文件（上传文件、命令输出、脚本等产物）。</li>
+      <li>面包屑导航、新建文件夹、上传、刷新；文件列表含名称、大小、修改时间、操作（下载、删除）。</li>
+      <li>点击文本文件可在线查看 / 编辑并保存（过大或二进制文件不支持在线预览，可下载查看）。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.1 ================= -->
+  <section id="sys-llm">
+    <h2><span class="badge-num">4.1</span>LLM 配置</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/llm.png" alt="LLM 配置"></div>
+      <figcaption>LLM 页：左侧 Profile 列表与激活状态，右侧模型、Key、限速、思考模式等配置</figcaption>
+    </figure>
+    <ul>
+      <li><b>左侧 Profiles 列表</b>：展示每个配置的名称、格式、模型、Key 后缀、速率与思考强度；星标表示当前激活配置；可「新建」「设为激活」「删除」。</li>
+      <li><b>右侧编辑表单</b>：名称、格式（Anthropic / OpenAI / Responses 等）、模型、Base URL（可选）、代理（可选）、API Key（掩码显示，不修改则留空）；每秒 / 每分钟限速（0 = 不限）；上下文窗口（K tokens，0/留空 = 默认 200K，上限 1000=1M，用于压缩阈值）；思考模式（不发送 / 关闭 / 开启）与思考强度；输出上限及使用的字段名（如 <code>max_tokens</code> / <code>max_output_tokens</code>，仅 openai 格式可选）；自定义会话头、重试覆盖、是否流式、轮询优先级等高级项；支持加载模型列表与连接测试。</li>
+      <li><b>轮询 · 故障转移</b>（配置抽屉）：启用轮询（默认关闭）——当前配置不可用（余额不足 / Key 失效 / 限流 / 服务异常）时自动切到下一个配置；「指定模型失败时也兜底」开关；显示轮询顺序（激活配置恒为第 1 顺位，其余按优先级）、冷却倒计时、连续失败次数；支持立即恢复 / 全部恢复；各配置健康状态：正常 / 未配置 Key / 已熔断 / 异常。至少需要 2 个可用配置轮询才会生效。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.2 ================= -->
+  <section id="sys-agents">
+    <h2><span class="badge-num">4.2</span>Agent</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/agents.png" alt="Agent 管理"></div>
+      <figcaption>Agent 页：内置 Agent 卡片与自定义 Agent 入口</figcaption>
+    </figure>
+    <ul>
+      <li><b>内置 Agent</b>：目标拆解器 <code>goals</code>（把任务目标拆成可探索的子目标）、规划者 <code>planner</code>（读探索路线、判断目标达成、生成意图）、主 Agent <code>mainagent</code>（人在环路对话，注入 hint / 高优意图）、Work Agent <code>worker</code>（claim 意图 → 跑 Kali 工具 → 写回流程图）、漏洞复测 <code>retester</code>（v0.3.15 起预置，可配置提示词、LLM、运行预算和工具）。</li>
+      <li><b>自定义 Agent</b>：点「+ 新建 Agent」，填写 key（小写字母开头，创建后不可改）、名称、描述，用于自定义会话助手。</li>
+      <li><b>Agent 详情</b>：
+        <ul>
+          <li>配置与提示词：默认模型（优先级：Agent 绑定 &gt; 任务/会话指定 &gt; 全局激活）、最大循环次数、运行时长上限、网络搜索开关、交互式 Shell 开关；提示词支持变量占位符、渲染预览、保存为新版本、恢复默认、版本历史与版本对比。</li>
+          <li>收尾提示词：Agent 因超时 / 步数耗尽 / 被终止时的收尾轮配置；任务超时收尾：整个任务到超时上限时注入的收尾提示词。</li>
+          <li>可见性：勾选此 Agent 可见的 MCP 服务器与 Skill。</li>
+          <li>工具绑定：勾选绑定给此 Agent 的内置工具。</li>
+          <li>触发器（仅自定义 Agent）：定时 / 发现 finding / 目标达成 / 任务超时 / 工具调用 / 任务创建等触发条件，支持每条触发器的启用与处理策略。</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.3 ================= -->
+  <section id="sys-mcp">
+    <h2><span class="badge-num">4.3</span>MCP</h2>
+    <div class="no-shot">本页无独立截图，界面为 MCP 服务器卡片列表 + 添加/编辑表单 + 工具列表。</div>
+    <ul>
+      <li>「添加 MCP 服务器」：名称、传输方式（local 本地进程 / http 远程 Streamable HTTP / sse 旧版 SSE）、命令与参数（本地）或远程 URL、跳过 TLS 证书校验、请求头（每行 <code>KEY=VALUE</code>，如 <code>Authorization=Bearer xxx</code>）、环境变量。</li>
+      <li>保存后可「刷新」发现工具，列表展示工具名 / 描述；可启用 / 停用、删除。</li>
+      <li>在「可见性」中按 Agent 授权；远程 SSE 服务的 URL 通常填 <code>/sse</code>，请求头填 <code>Authorization=Bearer &lt;token&gt;</code>。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.4 ================= -->
+  <section id="sys-skills">
+    <h2><span class="badge-num">4.4</span>Skill</h2>
+    <div class="no-shot">本页无独立截图，界面为左侧 Skill 列表/文件树 + 右侧详情（配置与调用统计）。</div>
+    <ul>
+      <li><b>技能库总览</b>：Skill 总数、被调用过数量、累计调用次数、未使用（从未被加载）、未命中调用（agent 点名但库里不存在的 skill 缺口清单）、调用排行、最近调用。</li>
+      <li><b>列表与文件树</b>：新建 Skill（名称、描述、正文、关联 MCP、可见性）或上传包含 <code>SKILL.md</code> 的 <code>.zip</code> 压缩包。</li>
+      <li><b>Skill 详情</b>：左侧为关联 MCP（加载 Skill 时才披露 / 解锁其工具）与可见性（按 Agent 授权勾选）；右侧为调用统计（总调用次数、覆盖任务数、调用方、最近 N 次调用明细）；支持新建文件 / 文件夹、编辑保存、删除。删除 Skill 会连同全部文件、MCP 关联与可见性配置一并删除（不可撤销）。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.5 ================= -->
+  <section id="sys-tools">
+    <h2><span class="badge-num">4.5</span>工具</h2>
+    <div class="no-shot">本页无独立截图，界面为「系统工具 / 自定义工具」两个页签的卡片列表与编辑抽屉。</div>
+    <ul>
+      <li><b>系统工具</b>：列出内置工具（shell 命令、HTTP/HTTPS 请求、网络搜索、PTY 交互会话等执行类；文件写入 / 编辑类；系统工具），可编辑工具描述（发送给模型）、参数默认值、绑定 Agent，支持启用 / 停用、恢复默认。</li>
+      <li><b>自定义工具</b>：「新建自定义工具」，类型包括：
+        <ul>
+          <li><code>env</code> 环境声明：适合 nmap、sqlmap、ffuf 等模型已知用法的工具，只声明名称与描述，追加到 Bash 工具描述中；</li>
+          <li><code>command</code> 命令模板：占位符替换执行；</li>
+          <li><code>script</code> Python 脚本；</li>
+          <li><code>http</code> API 请求：可配代理 URL、超时、请求方式等。</li>
+        </ul>
+        需提供参数 JSON Schema（含 properties），可绑定 Agent、填代理与超时，并用「测试运行」验证当前表单（不保存）。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.6 ================= -->
+  <section id="sys-notify">
+    <h2><span class="badge-num">4.6</span>通知推送</h2>
+    <div class="no-shot">本页无独立截图，界面为总开关 + 统计卡 + 渠道卡片列表 + 投递记录。</div>
+    <p>发现漏洞时把结果推送到钉钉 / 飞书 / 企业微信 / 通用 Webhook / Telegram / 邮件六种渠道：</p>
+    <ul>
+      <li><b>总开关与统计</b>：推送总开关（推送已开启 / 已暂停）；统计卡显示渠道数、今日送达、待发送、失败数、最久积压。</li>
+      <li><b>全局设置</b>：回链地址（消息里「查看详情」按钮指向的地址，留空则不带按钮）、汇总周期（分钟，默认 30，仅汇总模式渠道生效）。</li>
+      <li><b>渠道卡片</b>：每个渠道可独立启用、删除，显示类型、推送时机（实时 / 汇总）与状态。</li>
+      <li><b>添加通知渠道</b>：渠道名称、渠道类型（创建后类型不可修改）；各渠道凭据（Webhook 地址、加签密钥、Bot Token、SMTP 密码等掩码回显：原样提交 = 不修改，清空 = 删除该字段）；推送时机选实时（每条漏洞单独发一条）或汇总（按周期合并，头部给新增数量与级别分布）；限流（条/分钟，0 = 不限）；过滤规则（最低严重级别、限定任务 / 资产范围、漏洞类型关键词包含与排除、是否接收处置状态变更）；支持「测试发送」。</li>
+      <li><b>投递记录</b>：列出每条投递的状态、尝试次数、失败原因与所属渠道，可按渠道 / 状态筛选，失败项可一键重发。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.7 ================= -->
+  <section id="sys-intercept">
+    <h2><span class="badge-num">4.7</span>拦截规则</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/intercept.png" alt="拦截规则"></div>
+      <figcaption>拦截规则：按优先级逐条匹配，首条命中的规则生效（允许 / 申请 / 禁止）</figcaption>
+    </figure>
+    <ul>
+      <li><b>拦截范围</b>：配置哪些工具受拦截规则与模型兜底管控（不在范围内的工具两者都不介入）。</li>
+      <li><b>拦截规则列表</b>：按优先级（数字越大越先）逐条匹配，<b>首条命中的规则生效</b>。字段：优先级、名称、目标（工具名 <code>tool_name</code> 或输入内容等）、类型（正则 / 字符串，正则不支持 Go RE2 扩展语法如 <code>(?i)</code> 内联 flag）、模式（匹配内容）、策略（允许 / 申请 / 禁止）、启用开关；支持新建、编辑、删除、启停。内置规则含破坏性命令需审批、外发流量直接拒绝、删除类接口路径（v0.3.15 新增，覆盖 <code>/delete /del /remove /unlink /erase /destroy</code>，动词后需跟分隔符）等，可停用或删除。</li>
+      <li><b>模型兜底审批</b>：启用开关——仅对在拦截范围内、且没有任何规则命中的命令，由模型做语义判断（ALLOW / ASK / DENY）；审批提示词可编辑（留空用内置模板，可恢复默认）；判定模型、模型判定超时（秒）、模型失败时动作（放行 / 转人工审批 / 拦截）、人工审批等待超时（秒）及超时后默认动作；审批 Token 消耗统计（调用次数、输入 / 输出 Token、缓存读 / 写、近 30 天每日消耗迷你柱图，单独计量）。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.8 ================= -->
+  <section id="sys-asset-intercept">
+    <h2><span class="badge-num">4.8</span>资产拦截</h2>
+    <div class="no-shot">本页无独立截图，界面为全局规则列表 + 新建/编辑规则弹窗。</div>
+    <p>全局资产黑名单：命中的域名 / IP / URL / 网段将被拦截，不对其执行任何操作。</p>
+    <ul>
+      <li>列表字段：类型、匹配内容、备注、启用、内置标识。</li>
+      <li>新建 / 编辑规则：匹配类型（域名全等、域名模糊、网段 / IP、URL、网站等）、匹配内容（如 <code>192.168.0.0/16</code>）、备注（可选）、启用开关。</li>
+      <li>与任务级拦截 / 允许规则配合：任务创建或任务总览中可配置仅本任务生效的规则，判定顺序为先拦截后允许。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.9 ================= -->
+  <section id="sys-approvals">
+    <h2><span class="badge-num">4.9</span>审批记录</h2>
+    <div class="no-shot">本页无独立截图，界面为全局审批记录列表，行可展开查看审批详情。</div>
+    <ul>
+      <li>汇总全局所有拦截审批记录（含任务内拦截审批与对话中的审批卡片）。</li>
+      <li>支持展开查看详情（工具调用参数、输入输出、审批结论等）。</li>
+      <li>待审批数量会在侧边栏以橙色角标提示。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.10 ================= -->
+  <section id="sys-logs">
+    <h2><span class="badge-num">4.10</span>日志</h2>
+    <figure class="shot">
+      <div class="img-box"><img src="images/logs.png" alt="系统日志"></div>
+      <figcaption>日志页：后端实时日志流（SSE），可按级别与文本/tag 过滤</figcaption>
+    </figure>
+    <ul>
+      <li>后端实时日志流（SSE），覆盖 planner / worker / 数据库 / 流量 / 拦截等模块。</li>
+      <li>顶部过滤：按文本或 tag 过滤，级别筛选 全部 / Info / warn / error；暂停 / 恢复实时流、清空显示、统计行数与警告 / 错误数。</li>
+      <li>向上滚动「加载更早日志」。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 4.11 ================= -->
+  <section id="sys-settings">
+    <h2><span class="badge-num">4.11</span>系统配置</h2>
+    <div class="no-shot">本页无独立截图，界面为「全局运行时开关」多列卡片布局。</div>
+    <table>
+      <thead><tr><th>配置</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>并发 work agent 数</td><td>每个任务同时运行的 worker 数（默认 3），对之后启动的任务生效</td></tr>
+        <tr><td>Python 解释器</td><td>配置脚本类工具使用的 Python 解释器</td></tr>
+        <tr><td>流量捕获</td><td>开关 MITM 记录代理：开启后 Agent 获得代理配置与流量工具、提示词含代理说明；关闭（默认）时不记录任何流量</td></tr>
+        <tr><td>自动绑定流量</td><td>开启后漏洞入库时触发的报告 Agent 会核对已有 HTTP 请求 / 响应并关联对应流量再写报告（会增加 Token 消耗）</td></tr>
+        <tr><td>全局代理</td><td>所有 Agent 的目标流量经此代理出网（支持 socks5 / http 及认证），留空直连；与 LLM 代理、搜索代理相互独立</td></tr>
+        <tr><td>操作约束注入</td><td>分别控制是否把任务操作约束注入 planner / worker 的系统提示（默认都开，即时生效）</td></tr>
+        <tr><td>上下文压缩（实验）</td><td>开启后由模型主动压缩长对话历史（noa，替换内置压缩），压缩原文归档到任务工作目录</td></tr>
+        <tr><td>网络搜索</td><td>总开关 + 搜索来源（Brave / Tavily / 复用当前 LLM 配置等），可测试搜索；开启后各 Agent 配置里才能单独启用</td></tr>
+        <tr><td>版本与更新</td><td>检查更新、一键安装新版本、回滚上一版本、配置更新用全局代理（正式版本可用；dev 构建禁用）</td></tr>
+        <tr><td>前端偏好</td><td>部分纯前端偏好（如发送键位）存在浏览器 localStorage</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ================= 5 ================= -->
+  <section id="workflow">
+    <h2><span class="badge-num">5</span>典型使用流程</h2>
+    <ol>
+      <li><b>配置 LLM</b>（系统 → LLM）：至少配置一个可用 Profile 并设为激活；建议多配几个并开启轮询故障转移。</li>
+      <li><b>系统配置</b>：确认并发 worker 数；如需录制 HTTP 流量，开启「流量捕获」；按需配置全局代理、网络搜索、通知推送。</li>
+      <li><b>准备资产范围（可选）</b>：在「资产 → 新增企业」维护企业资产范围，或在「资产同步」从 ScopeSentry 导入。</li>
+      <li><b>新建任务</b>：填写描述与目标；可关联企业资产范围、关联历史任务、配置任务级资产拦截 / 允许规则、选择 LLM 配置链；按需展开高级设置。</li>
+      <li><b>观察与干预</b>：在「会话」查看编排与执行；在「探索链路」「播报」跟踪方向与进展；在「总览」查看目标进度、覆盖度、被阻塞意图并重跑；通过消息调整方向或暂停 / 删除不合理意图；在「拦截审批」处理人工审批。</li>
+      <li><b>审查结果</b>：「发现」页筛选、导出漏洞，查看证据与详细报告；对漏洞发起「复测」；在「报告」复制 Markdown 报告；「流量」「资产」「工具执行」「LLM 录制」回溯证据与调用细节。</li>
+      <li><b>收尾</b>：任务完成后可归档；需要时从「已归档」还原。</li>
+    </ol>
+  </section>
+
+  <!-- ================= 6 ================= -->
+  <section id="faq">
+    <h2><span class="badge-num">6</span>常见问题与排查</h2>
+    <table>
+      <thead><tr><th>现象</th><th>原因与处理</th></tr></thead>
+      <tbody>
+        <tr><td>打开页面提示「前端未内嵌到此二进制」</td><td>使用了不带 <code>-tags embedui</code> 的二进制或未把 <code>web/out</code> 拷贝到 <code>server/webui/dist</code>；重新构建前端并以 <code>-tags embedui</code> 编译，或开发模式用 <code>npm run dev</code> 访问 5173</td></tr>
+        <tr><td>Windows 下 <code>npm run build:static</code> 报 <code>'NEXT_EXPORT' is not recognized</code></td><td>该脚本是 POSIX 写法；在 PowerShell 先 <code>$env:NEXT_EXPORT='1'</code> 再 <code>npm run build</code>，或用 Git Bash 执行</td></tr>
+        <tr><td>无法连接后端 / 登录页报错</td><td>确认 <code>artex.exe</code> 已启动、8787 端口未占用、PostgreSQL 服务运行且 <code>config.json</code> 连接信息正确</td></tr>
+        <tr><td>启动报未找到数据库配置</td><td>根目录缺少 <code>config.json</code> 或未设置 <code>ARTEX_PG_DSN</code>；确认数据库与用户已创建</td></tr>
+        <tr><td>任务一启动就失败 / 意图被阻塞</td><td>检查 LLM 配置：Key、Base URL、代理、模型名、额度；在任务详情「总览 → 被拦 / 出错意图」可一键重跑；建议开启「轮询 · 故障转移」</td></tr>
+        <tr><td>流量页没有数据</td><td>「系统配置 → 流量捕获」未开启（默认关闭）；开启后 Agent 才会注入代理并记录流量；确认代理端口 8788 未被占用</td></tr>
+        <tr><td>拦截 / 审批相关操作不生效</td><td>检查「拦截规则 → 拦截范围」是否包含对应工具；确认规则优先级与启停状态；「模型兜底审批」需单独启用</td></tr>
+        <tr><td>通知推送失败</td><td>在「通知推送 → 投递记录」查看失败原因；检查渠道凭据、限速、过滤规则与回链地址；内网回环地址需显式设置 <code>ARTEX_NOTIFY_ALLOW_LOCAL=1</code></td></tr>
+        <tr><td>更新按钮不可用</td><td>版本为 <code>dev</code> 或开发构建时禁用了在线更新；使用正式 Release 二进制或按源码编译方式手动更新</td></tr>
+        <tr><td>端口被占用</td><td><code>.\artex.exe -addr :9000 -proxy 127.0.0.1:9001</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="faq-backup">数据备份与升级</h3>
+    <ul>
+      <li>升级只换程序、不动数据：PostgreSQL 数据库、<code>./data</code>（jwt.key、流量索引等）、<code>./skills</code> 均保留；升级前仍建议备份 <code>./data</code> 与数据库。</li>
+      <li>数据库结构随启动自动幂等迁移（<code>schema.sql</code>），无需手动执行 SQL。</li>
+      <li>页面一键更新流程：下载发布包 → 校验 SHA256 → 冒烟测试 → 由 <code>start.bat</code> / <code>start.sh</code> 换装重启；失败自动回滚到上一版本。</li>
+    </ul>
+  </section>
+
+  <!-- ================= 7 测试场景 ================= -->
+  <section id="scenarios">
+    <h2><span class="badge-num">7</span>测试场景（验收 / 演练用例）</h2>
+    <div class="callout warn">
+      通用约定：全部场景只在<b>本地隔离环境</b>执行（自建靶场 DVWA / Juice Shop / vulhub、本地 CTF 题目或 127.0.0.1 服务），禁止对任何线上系统测试。每个场景可独立执行，建议记录「实际结果 / 是否符合预期 / 备注」。
+    </div>
+
+    <table class="scenario-table">
+      <thead><tr><th>编号</th><th>场景</th><th>覆盖模块</th><th>关键验收点</th></tr></thead>
+      <tbody>
+        <tr><td>S1</td><td>全新实例初始化与模型可用性验证</td><td>初始化、登录、LLM</td><td>连接测试 ok、激活配置、对话回复</td></tr>
+        <tr><td>S2</td><td>首个探索任务全流程观察</td><td>任务、会话、探索链路、播报</td><td>状态流转、图节点产出、用量增长</td></tr>
+        <tr><td>S3</td><td>人在环路会话干预与 Worker 管理</td><td>会话干预、假删除 / 真删除</td><td>消息生效、删除语义正确</td></tr>
+        <tr><td>S4</td><td>目标 / 约束 / 测试范围与被阻塞意图重跑</td><td>任务总览</td><td>目标复活、约束注入、重跑恢复</td></tr>
+        <tr><td>S5</td><td>流量捕获、检索与漏洞证据链</td><td>流量、发现导出</td><td>录制、筛选、报文、证据绑定、导出</td></tr>
+        <tr><td>S6</td><td>拦截规则、模型兜底与人工审批</td><td>拦截规则、审批记录</td><td>首条命中、待审批、ALLOW/ASK/DENY</td></tr>
+        <tr><td>S7</td><td>漏洞复测闭环</td><td>发现、复测、retester</td><td>复测结论保存、已修复自动改状态</td></tr>
+        <tr><td>S8</td><td>通知推送与投递重试</td><td>通知推送</td><td>测试发送、掩码、过滤、汇总、重发</td></tr>
+        <tr><td>S9</td><td>企业资产、资产同步与覆盖图</td><td>资产、资产同步、覆盖图</td><td>范围归属、同步入库、覆盖高亮</td></tr>
+        <tr><td>S10</td><td>归档还原、并发排队与清理验收</td><td>任务归档、并发、日志、配置</td><td>还原完整、排队自动启动、清理统计</td></tr>
+      </tbody>
+    </table>
+
+    <div class="card scenario" id="scenario-s1">
+      <h3>S1 · 全新实例初始化与模型可用性验证</h3>
+      <span class="field-label">目的</span>
+      <p>验证首次部署后能完成初始化、登录、LLM 配置与对话调用。</p>
+      <span class="field-label">前置条件</span>
+      <p>PostgreSQL 运行、<code>artex.exe</code> 已启动、实例未初始化（<code>/api/auth/status</code> 返回 <code>initialized:false</code>）。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>浏览器打开 <code>http://localhost:8787</code>，应跳转 <code>/setup</code>；设置至少 8 位管理员密码后登录。</li>
+        <li>登录页完整滚动阅读《使用须知与免责声明》，勾选同意后进入主界面。</li>
+        <li>进入「系统 → LLM」：新建一个配置并保存，点「设为激活」；点表单里的测试 / 连接测试。</li>
+        <li>（可选）再建一个备用配置并设较低优先级，打开「轮询 · 故障转移」。</li>
+        <li>进入「对话」页：新建对话，选择 Agent 与 LLM 配置，发送「回复 OK」。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>初始化后旧密码入口关闭，可用新密码登录；侧边栏导航正常显示。</li>
+        <li>连接测试返回成功（有延迟与模型回复）；激活配置带星标且 <code>is_default=true</code>。</li>
+        <li>轮询抽屉显示「激活配置第 1 顺位 + 备用配置」，至少 2 个配置时开启轮询才生效。</li>
+        <li>对话收到模型回复，显示循环轮次与 token 消耗；仪表盘「LLM Token 消耗」出现对应记录（新版数据源）。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s2">
+      <h3>S2 · 首个探索任务全流程观察</h3>
+      <span class="field-label">目的</span>
+      <p>验证从新建任务到探索产出的完整主流程。</p>
+      <span class="field-label">前置条件</span>
+      <p>LLM 可用；建议提前开启「系统配置 → 流量捕获」；准备好本地隔离靶场（如本地 DVWA 地址）。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>点击「+ 新建任务」：填写名称、描述（本地靶场地址与说明）、目标（如「获取靶场管理员权限」）；可选关联企业资产范围、填写测试范围；可按需展开高级设置。</li>
+        <li>点击「创建」，在任务列表观察状态（排队中 / 运行中）。</li>
+        <li>进入任务详情，依次查看：会话、总览、探索链路、播报；保持页面观察一段时间。</li>
+        <li>若任务已终态，暂停 / 继续验证控制按钮；查看任务列表漏洞列、目标进度与运行时长。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>任务状态按实际流转（运行中 → 已完成 / 失败 / 超时 等）；并发上限开启时超出会显示排队。</li>
+        <li>会话页出现主 Agent / Planner / 至少一个 Worker 的记录；探索链路出现起点 / 目标 / 意图 / 事实 / 漏洞节点及连线；播报按时间产出条目。</li>
+        <li>总览目标进度、意图计数、用量按模型统计随之更新；仪表盘活跃任务 / 发现 / 资产节点联动变化。</li>
+        <li>任务结束后「发现」「资产」「流量」页能看到对应产出。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s3">
+      <h3>S3 · 人在环路会话干预与 Worker 管理</h3>
+      <span class="field-label">目的</span>
+      <p>验证人工干预能影响探索方向，且 Worker 删除语义正确。</p>
+      <span class="field-label">前置条件</span>
+      <p>存在一个运行中或已暂停、且有执行记录的任务。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>任务详情 → 会话 → 选中「主 Agent · 编排会话」，发送引导消息（如「优先测试登录接口」），可顺手测试附件上传。</li>
+        <li>选中一个 Worker 会话，发送调整消息；点击「暂停当前 Worker」后再点「直接继续执行」。</li>
+        <li>删除 Worker：对 A 意图选「假删除」并填写原因；对 B 意图选「真删除」并确认。</li>
+        <li>点击「新建主 Agent 会话」，确认后观察会话列表，并尝试切回旧会话。</li>
+        <li>Worker 运行中时在输入框发送 <code>/btw</code> 旁路问题。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>主 Agent 消息被记录，后续 Planner 轮次 / 新意图体现方向调整；附件上传成功并随消息发送。</li>
+        <li>Worker 暂停后停止执行、继续后恢复；调整消息送达。</li>
+        <li>假删除：意图标记 deleted、删除原因可查、节点与产出保留；真删除：意图及仅由其独占的下游节点消失、共享节点与目标保留。</li>
+        <li>新建主 Agent 会话后旧会话归档可切回，任务图谱 / 资产 / 目标不受影响。</li>
+        <li><code>/btw</code> 收到回答且不打断主任务。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s4">
+      <h3>S4 · 目标 / 操作约束 / 测试范围与被阻塞意图重跑</h3>
+      <span class="field-label">目的</span>
+      <p>验证任务级过程控制的动态生效。</p>
+      <span class="field-label">前置条件</span>
+      <p>任务处于运行中或终态；系统配置中操作约束注入的 planner / worker 开关已开。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>总览 → 目标管理：新增一条目标（勾选漏洞类），保存。</li>
+        <li>总览 → 操作约束：新增 allow（如「仅测当前端口」）与 deny（如「禁止暴力破解」）各一条；保存后再新增 / 修改一条。</li>
+        <li>总览 → 测试范围：新增域名 / 网段 CIDR（如 <code>192.168.0.0/24</code>）/ ICP / 关键词各一条。</li>
+        <li>若当前无被阻塞意图：可先临时停掉 LLM 或断网触发一次调用失败，制造「被拦 / 出错意图」；随后在总览点击单条「重跑」，再用另一批执行「全部重跑」。</li>
+        <li>查看系统日志 planner / worker 相关记录。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>新增 / 修改目标会通知 Planner；终态任务会被复活并进入调度。</li>
+        <li>约束改动在下一轮规划生效（不即时打断当前执行）；关闭注入开关后新轮次不再看到约束。</li>
+        <li>测试范围立即出现在范围列表，覆盖度分母 / 资产覆盖图范围随之变化。</li>
+        <li>重跑后意图由 blocked 回到 open 并被重新认领；任务终态 / 暂停时自动复活；已写回图谱的数据保留。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s5">
+      <h3>S5 · 流量捕获、检索与漏洞证据链</h3>
+      <span class="field-label">目的</span>
+      <p>验证流量录制、列表检索 / 高级筛选、证据绑定与导出。</p>
+      <span class="field-label">前置条件</span>
+      <p>系统配置 → 流量捕获已开启；本地靶场可访问；有历史流量（或先跑一个会发 HTTP 请求的任务）。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>打开「流量」页：确认右上角显示「录制中」、端口 8788 与总条数。</li>
+        <li>用左侧目标列表选择 / 删除某些目标流量；用 host 输入框、方法筛选、全局搜索过滤。</li>
+        <li>展开「高级筛选」：依次测试「响应内容关键词（≥3 字）」「路径（如 <code>/api/user</code>）」「状态码（精确值或 <code>2xx</code>）」「响应长度最小 / 最大」，并点表头按时间 / 状态码 / 响应长度排序。</li>
+        <li>点开一条流量查看 Request / Response 报文。</li>
+        <li>勾选若干条流量 →「关联到漏洞」，到「发现 → 某漏洞详情」确认流量证据出现。</li>
+        <li>到「发现」页勾选漏洞 → 导出，依次试 md 单文件 / md zip / csv / json。</li>
+        <li>（在可丢弃的测试数据上）试「清空全部」，观察确认提示与释放空间数。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>流量条数随录制增长；筛选、高级筛选、排序结果正确。</li>
+        <li>报文可完整查看；绑定后漏洞详情出现流量证据，证据库独立于流量清空操作。</li>
+        <li>导出文件可下载且格式正确（范围默认随勾选切换为「选中」）。</li>
+        <li>清空全部忽略当前筛选删除全部流量并提示释放空间；确认前有二次确认。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s6">
+      <h3>S6 · 拦截规则、模型兜底与人工审批</h3>
+      <span class="field-label">目的</span>
+      <p>验证命令拦截优先级、人工审批流转与模型兜底判定。</p>
+      <span class="field-label">前置条件</span>
+      <p>实例可执行工具（bash / HTTP 等）；了解正常执行链路。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>系统 → 拦截规则 →「拦截范围」：确认包含将要测试的工具（如 shell / bash / HTTP）。</li>
+        <li>新建规则：优先级取较大值（如 100），目标选「输入内容」，类型选「字符串」，模式填一个无害测试串（如 <code>artx-approval-test</code>），策略选「申请」，启用。</li>
+        <li>再新建一条低优先级（如 10）冲突规则，验证「优先级大者先匹配、首条命中生效」。</li>
+        <li>通过对话 / 任务触发包含该测试串的命令，观察侧边栏「审批记录」角标与任务详情「拦截审批」。</li>
+        <li>在审批记录展开详情，执行「允许」，再重复一次执行「禁止」，观察工具是否按结论执行 / 拒绝。</li>
+        <li>打开「模型兜底审批」：保持默认提示词，设置判定超时与「模型失败时」动作后保存；触发一条未命中规则的可疑命令，观察判定结果（ALLOW / ASK / DENY）。</li>
+        <li>查看「审批 Token 消耗」统计与近 30 天柱图。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>规则按优先级逐条匹配、首条命中生效；停用规则后不再生效。</li>
+        <li>策略「申请」命中后产生待审批，角标数字提示；允许则继续执行，禁止则中止；审批记录可展开查看工具参数、输入输出、结论。</li>
+        <li>模型兜底只处理「在拦截范围内且未命中任何规则」的命令；提示词留空保存后服务端回填内置模板。</li>
+        <li>审批用量统计五项累计与每日柱图在开启后随调用增长，单独计量不影响模型配置统计。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s7">
+      <h3>S7 · 漏洞复测闭环（已修复自动更新）</h3>
+      <span class="field-label">目的</span>
+      <p>验证漏洞复测会话、结论保存与状态自动联动。</p>
+      <span class="field-label">前置条件</span>
+      <p>已有确认漏洞的任务；retester Agent 可正常调用 LLM。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>进入「发现」列表（或任务详情 → 复测页签），对某漏洞点击「复测」或「发起复测」。</li>
+        <li>填写可选修复版本、测试条件 / 限制，提交；观察按钮变为转圈 +「复测中」，点入复测会话。</li>
+        <li>在复测会话中确认（或按提示模拟）目标已修复；等待复测结束。</li>
+        <li>回到漏洞详情 / 发现列表，查看复测记录与处理状态。</li>
+        <li>再对另一个漏洞走一次，分别验证「仍可复现」「无法确认」不会自动改状态。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>创建独立复测会话，同一漏洞复测中复用已有会话；运行中可从列表 / 详情进入。</li>
+        <li>每次结论（仍可复现 / 已修复 / 无法确认）、证据与会话链接保存在漏洞详情。</li>
+        <li>成功完成且结论「已修复」时漏洞处理状态自动变为「已修复」，执行中 / 失败 / 停止或其他结论保持原状态；原始证据与报告保留。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s8">
+      <h3>S8 · 通知推送与投递重试</h3>
+      <span class="field-label">目的</span>
+      <p>验证漏洞推送渠道配置、凭据掩码、过滤规则、实时 / 汇总与投递记录。</p>
+      <span class="field-label">前置条件</span>
+      <p>准备一个测试接收端（本地 Webhook 接收服务，或自己的测试群机器人）；如需使用环回 / 内网地址，按文档设置 <code>ARTEX_NOTIFY_ALLOW_LOCAL=1</code>（默认拒绝环回与链路本地地址）。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>「系统 → 通知推送」：开启总开关，填写全局回链地址，保存；汇总周期设为一个较短值（如 5 分钟）便于验证。</li>
+        <li>添加渠道（通用 Webhook / 钉钉 / 飞书 / 企业微信 / Telegram / 邮件任选）：填写名称与测试凭据，点「测试发送」。</li>
+        <li>保存后重新打开该渠道，确认凭据字段以掩码回显；验证「只改备注 / 地址不改凭据」与「清空凭据字段 = 删除」两种提交语义。</li>
+        <li>建两个渠道：一个实时模式 + 过滤规则（最低严重级别、限定任务、关键词包含 / 排除、是否接收处置状态变更），一个汇总模式。</li>
+        <li>触发测试漏洞入库（跑一个测试任务或等待漏洞发现），观察投递记录的状态、尝试次数、失败原因；人为让一个接收地址失败后，在投递记录点击重发。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>测试消息送达接收端；凭据只显示掩码，清空字段即清除、原样回传即保留。</li>
+        <li>实时渠道逐条推送，命中过滤条件才发送（排除优先）；汇总渠道按周期合并，头部含新增数量与级别分布，超长时按整条打包、其余续发。</li>
+        <li>投递记录可按渠道 / 状态筛选；失败项展示原因并可重发，重发会清零重试计数；推送凭据不会出现在错误信息 / 日志中。</li>
+        <li>回环 / 链路本地地址默认被拒（SSRF 防护），设置允许标志后放行。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s9">
+      <h3>S9 · 企业资产、资产同步与资产覆盖图</h3>
+      <span class="field-label">目的</span>
+      <p>验证资产关系维护、外部同步与任务覆盖可视化。</p>
+      <span class="field-label">前置条件</span>
+      <p>如需验证同步，准备可用的 ScopeSentry 实例与 API Key（无则跳过同步步骤）。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>「资产」页 → 新增企业：填写企业名称、资产范围（域名、IP / 网段、ICP 备案、关键词）与归属依据，保存。</li>
+        <li>依次切换类型页签（企业 / 根域名 / IP / 子域名 / 应用 / 服务 / 接口），检查列表字段与勾选批量删除；对某企业试「编辑（覆盖）资产范围」「追加资产范围」。</li>
+        <li>「资产同步」页：创建数据源（占位 MCP），填写 MCP 地址与 API Key，保存并启用；观察状态变化（未配置 / 未启用 / 已连接 / 不可达）与刷新发现的工具数。</li>
+        <li>在同步工作区切换维度（项目 / 任务），勾选资产类型与目标，点「同步选中」，查看入库条数与错误。</li>
+        <li>新建任务时「关联企业资产范围」勾选该企业；跑任务或打开任务详情「测试资产」「资产覆盖图」。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>企业范围命中资产归属关系；各类型资产字段完整；覆盖 / 追加范围后资产数更新。</li>
+        <li>同步状态与工具发现正确；同步后企业 / 资产入库，结果提示条数无误。</li>
+        <li>任务关联企业后测试资产出现对应资产；覆盖图：已测高亮、范围内未测灰色、范围外 / 折叠淡灰虚线；折叠节点可展开、节点抽屉显示关联意图 / 事实 / 发现与原始数据。</li>
+      </ul>
+    </div>
+
+    <div class="card scenario" id="scenario-s10">
+      <h3>S10 · 任务归档、并发排队与数据清理验收</h3>
+      <span class="field-label">目的</span>
+      <p>验证任务生命周期收尾功能与全局设置行为。</p>
+      <span class="field-label">前置条件</span>
+      <p>准备可归档的已完成任务与若干可丢弃测试任务。</p>
+      <span class="field-label">操作步骤</span>
+      <ol>
+        <li>在任务列表对已完成任务点「归档」；切到「已归档」页签查看；再点「还原」，核对图谱、发现、流量、报告是否完整。</li>
+        <li>针对一个可丢弃任务点删除：分别验证只勾选部分关联数据（如仅任务文件）与全选（资产 / 流量 / 文件 / 漏洞 / LLM 记录）两种情况的统计提示与二次确认。</li>
+        <li>任务列表 →「并发设置」：开启任务并发限制，上限设为 1；连续创建 2 个任务，观察第二个进入排队；第一个结束 / 暂停后观察第二个是否自动启动。</li>
+        <li>「系统 → 日志」：用文本 / tag 过滤、切换 Info / warn / error、暂停 / 恢复、清空、向上滚动加载更早。</li>
+        <li>「系统 → 系统配置」：修改并发 work agent 数（如 3 → 1），保存后新建任务验证对之后启动的任务生效。</li>
+      </ol>
+      <span class="field-label">预期结果</span>
+      <ul>
+        <li>归档后任务从常规列表移入已归档并可完整还原；归档阻塞有依赖提示。</li>
+        <li>删除按勾选的关联数据项执行并给出清理统计，不勾选项保留；共享资产只解除关联不删除。</li>
+        <li>并发上限为 1 时后创建任务处于排队中，前一个让出槽位后自动启动，顺序为创建先后。</li>
+        <li>日志按过滤条件变化、级别统计正确、暂停后不再滚动、恢复后继续接收。</li>
+        <li>并发 worker 数修改成功提示「对之后启动的任务生效」。</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    本手册依据 ARTEX v0.3.15 源码与界面文案整理，截图来自项目 <code>screenshots/</code> 目录。 · 配套 Markdown：<code>ARTEX使用手册.md</code>
+  </footer>
+</div>
+</main>
+
+<div class="lightbox" id="lightbox">
+  <span class="close-hint">点击任意位置或按 Esc 关闭</span>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<script>
+(function () {
+  var sidebar = document.getElementById('sidebar');
+  var menuBtn = document.getElementById('menuBtn');
+  var toc = document.getElementById('toc');
+  var links = Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'));
+  var search = document.getElementById('tocSearch');
+  var empty = document.getElementById('tocEmpty');
+
+  /* mobile menu */
+  menuBtn.addEventListener('click', function () {
+    sidebar.classList.toggle('open');
+  });
+
+  /* close mobile sidebar when a link is clicked */
+  links.forEach(function (a) {
+    a.addEventListener('click', function () {
+      if (window.innerWidth <= 980) sidebar.classList.remove('open');
+    });
+  });
+
+  /* TOC search filter */
+  search.addEventListener('input', function () {
+    var q = search.value.trim().toLowerCase();
+    var visible = 0;
+    links.forEach(function (a) {
+      var hit = !q || a.textContent.toLowerCase().indexOf(q) !== -1;
+      a.style.display = hit ? '' : 'none';
+      if (hit) visible++;
+    });
+    toc.querySelectorAll('.toc-group').forEach(function (g) {
+      g.style.display = q ? 'none' : '';
+    });
+    empty.style.display = visible === 0 ? 'block' : 'none';
+  });
+
+  /* Scroll spy: highlight the section currently in view */
+  var targets = links.map(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    return { link: a, el: document.getElementById(id) };
+  }).filter(function (t) { return t.el; });
+
+  var ticking = false;
+  function updateActive() {
+    ticking = false;
+    var y = window.scrollY + 120;
+    var current = null;
+    for (var i = 0; i < targets.length; i++) {
+      var top = targets[i].el.getBoundingClientRect().top + window.scrollY;
+      if (top <= y) current = targets[i]; else break;
+    }
+    if (!current) current = targets[0];
+    links.forEach(function (l) { l.classList.remove('active'); });
+    if (current) {
+      current.link.classList.add('active');
+      /* keep active item visible in the sidebar */
+      var r = current.link.getBoundingClientRect();
+      if (r.top < 120 || r.bottom > window.innerHeight - 40) {
+        current.link.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(updateActive); }
+  }, { passive: true });
+  window.addEventListener('resize', updateActive);
+  updateActive();
+
+  /* Lightbox for screenshots */
+  var lb = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lightboxImg');
+  document.querySelectorAll('figure.shot img').forEach(function (img) {
+    img.addEventListener('click', function () {
+      lbImg.src = img.src;
+      lbImg.alt = img.alt;
+      lb.classList.add('open');
+    });
+  });
+  lb.addEventListener('click', function () { lb.classList.remove('open'); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') lb.classList.remove('open');
+  });
+})();
+</script>
+</body>
+</html>
