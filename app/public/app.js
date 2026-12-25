@@ -7,6 +7,7 @@
 
   const els = {
     sidebar: $('#sidebar'),
+    sidebarResizer: $('#sidebar-resizer'),
     backdrop: $('#sidebar-backdrop'),
     menuBtn: $('#menuBtn'),
     pageTitle: $('#page-title'),
@@ -73,6 +74,16 @@
     dirHint: $('#dir-hint'),
     confirmCancel: $('#confirm-cancel'),
     confirmOk: $('#confirm-ok'),
+    themeSwitcher: $('.theme-switcher'),
+    btnThemeEdit: $('#btn-theme-edit'),
+    themeEditorModal: $('#theme-editor-modal'),
+    themeEditorTabs: $('#theme-editor-tabs'),
+    themeEditorFields: $('#theme-editor-fields'),
+    themeEditorError: $('#theme-editor-error'),
+    themeEditorSave: $('#theme-editor-save'),
+    themeEditorCancel: $('#theme-editor-cancel'),
+    themeEditorCloseX: $('#theme-editor-close-x'),
+    themeEditorReset: $('#theme-editor-reset'),
     toastWrap: $('#toast-wrap'),
   };
 
@@ -112,6 +123,266 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LS_DL_DIR = 'envkit.downloadDir';
   const LS_PROJECT = 'envkit.projectPath';
+  const LS_THEME = 'envkit.theme';
+  const LS_SIDEBAR_WIDTH = 'envkit.sidebarWidth';
+  const SIDEBAR_DEFAULT_WIDTH = 236;
+  const SIDEBAR_MIN_WIDTH = 210;
+  const SIDEBAR_MAX_WIDTH = 460;
+  let sidebarWidth = SIDEBAR_DEFAULT_WIDTH;
+
+  function setSidebarWidth(value, persist = false) {
+    sidebarWidth = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, Math.round(value)));
+    document.documentElement.style.setProperty('--sidebar-w', `${sidebarWidth}px`);
+    els.sidebarResizer?.setAttribute('aria-valuenow', String(sidebarWidth));
+    if (persist) {
+      try { localStorage.setItem(LS_SIDEBAR_WIDTH, String(sidebarWidth)); } catch { /* ignore */ }
+    }
+  }
+
+  function loadSidebarWidth() {
+    try {
+      const saved = Number(localStorage.getItem(LS_SIDEBAR_WIDTH));
+      if (Number.isFinite(saved) && saved > 0) sidebarWidth = saved;
+    } catch { /* ignore */ }
+    setSidebarWidth(sidebarWidth, false);
+  }
+
+  function initSidebarResizer() {
+    const resizer = els.sidebarResizer;
+    if (!resizer) return;
+    let drag = null;
+    const stopDrag = (event) => {
+      if (!drag || (event && drag.pointerId !== event.pointerId)) return;
+      const pointerId = drag.pointerId;
+      drag = null;
+      document.body.classList.remove('sidebar-resizing');
+      try {
+        if (resizer.hasPointerCapture?.(pointerId)) resizer.releasePointerCapture(pointerId);
+      } catch { /* ignore */ }
+      try { localStorage.setItem(LS_SIDEBAR_WIDTH, String(sidebarWidth)); } catch { /* ignore */ }
+    };
+    resizer.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || window.innerWidth <= 900) return;
+      drag = { pointerId: event.pointerId, startX: event.clientX, startWidth: sidebarWidth };
+      resizer.setPointerCapture?.(event.pointerId);
+      document.body.classList.add('sidebar-resizing');
+      event.preventDefault();
+    });
+    resizer.addEventListener('pointermove', (event) => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      setSidebarWidth(drag.startWidth + event.clientX - drag.startX);
+    });
+    resizer.addEventListener('pointerup', stopDrag);
+    resizer.addEventListener('pointercancel', stopDrag);
+    resizer.addEventListener('dblclick', () => setSidebarWidth(SIDEBAR_DEFAULT_WIDTH, true));
+    resizer.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === 'ArrowLeft') setSidebarWidth(sidebarWidth - 16, true);
+      if (event.key === 'ArrowRight') setSidebarWidth(sidebarWidth + 16, true);
+      if (event.key === 'Home') setSidebarWidth(SIDEBAR_MIN_WIDTH, true);
+      if (event.key === 'End') setSidebarWidth(SIDEBAR_MAX_WIDTH, true);
+    });
+  }
+
+  // ---------- 界面配色 ----------
+  const THEME_LABEL = { azure: '澄空工作台', celery: '芹菜翠绿', skyblue: '晴空海蓝' };
+  const THEME_SECTIONS = [
+    {
+      id: 'sidebar', title: '左侧目录',
+      fields: [
+        ['--brand-mark-1', '品牌图标主色', '左上角 EnvKit 图标渐变起始色'],
+        ['--brand-mark-2', '品牌图标辅色', '品牌图标渐变结束色'],
+        ['--nav-active-bg', '选中菜单背景', '左侧当前选中导航项背景色'],
+        ['--nav-active-text', '选中菜单文字', '左侧当前选中导航项文字颜色'],
+        ['--sidebar-bg-1', '左侧背景（上）', '侧边栏顶部背景色'],
+        ['--sidebar-bg-3', '左侧背景（下）', '侧边栏底部背景色'],
+        ['--theme-switcher-bg', '界面配色背景', '左侧「界面配色」区块背景色'],
+        ['--side-foot-bg', '底部信息背景', '本地离线与平台信息区块背景色'],
+      ],
+    },
+    {
+      id: 'content', title: '右侧内容',
+      fields: [
+        ['--bg', '页面整体背景', '主内容区域背景色'],
+        ['--surface', '卡片 / 面板背景', '卡片、面板、工具块背景色'],
+        ['--surface-2', '次级区块背景', '工具清单、项目结果等区块背景色'],
+        ['--topbar-bg', '顶部栏背景（标题区域）', '右侧内容顶部「环境体检」等标题栏区域背景色'],
+        ['--meta-pill-bg', '顶部状态标签背景', '顶部右侧「尚未检查」等状态胶囊的背景色'],
+        ['--brand', '主按钮颜色', '检查全部 / 分析项目等主按钮背景色'],
+        ['--brand-strong', '主按钮悬停色', '主按钮悬停与选中文字颜色'],
+        ['--brand-soft', '浅色强调背景', '标签、角标、高亮浅色背景'],
+        ['--strong-btn', '强调按钮颜色', '一键安装缺失 / 下载缺失按钮背景色'],
+        ['--strong-btn-hover', '强调按钮悬停色', '强调按钮悬停背景色'],
+        ['--selected-bg', '选中行背景', '勾选后的工具行 / 安装包行背景色'],
+        ['--ink', '正文文字颜色', '主要文字颜色'],
+        ['--ink-2', '次要文字颜色', '说明、导航等次要文字颜色'],
+        ['--muted', '辅助文字颜色', '弱化提示文字颜色'],
+      ],
+    },
+  ];
+  const THEME_DEFAULTS = {
+    azure: {
+      '--brand-mark-1': '#2D7EC4', '--brand-mark-2': '#1E6398',
+      '--nav-active-bg': '#FFFFFF', '--nav-active-text': '#245B8C',
+      '--sidebar-bg-1': '#EEF6FD', '--sidebar-bg-3': '#EEF4F9',
+      '--theme-switcher-bg': '#E9F2FA', '--side-foot-bg': '#EAF1F7',
+      '--bg': '#F3F7FB', '--surface': '#FFFFFF', '--surface-2': '#F8FBFE', '--topbar-bg': '#F3F7FB', '--meta-pill-bg': '#FFFFFF',
+      '--brand': '#2F72AD', '--brand-strong': '#245B8C', '--brand-soft': '#EDF5FC',
+      '--strong-btn': '#213A4D', '--strong-btn-hover': '#162B3B', '--selected-bg': '#F2F9FF',
+      '--ink': '#223240', '--ink-2': '#455A6A', '--muted': '#6A7D8C',
+    },
+    celery: {
+      '--brand-mark-1': '#558B2F', '--brand-mark-2': '#3D6B1F',
+      '--nav-active-bg': '#FFFEF9', '--nav-active-text': '#355C1B',
+      '--sidebar-bg-1': '#EDF2E2', '--sidebar-bg-3': '#E6EED9',
+      '--theme-switcher-bg': '#E3ECD6', '--side-foot-bg': '#E3ECD6',
+      '--bg': '#F0EDE0', '--surface': '#FFFEF9', '--surface-2': '#FAFBF4', '--topbar-bg': '#F0EDE0', '--meta-pill-bg': '#FFFEF9',
+      '--brand': '#437423', '--brand-strong': '#355C1B', '--brand-soft': '#EAF2DF',
+      '--strong-btn': '#3A4D30', '--strong-btn-hover': '#2C3B24', '--selected-bg': '#F2F7E8',
+      '--ink': '#35462D', '--ink-2': '#4B5F42', '--muted': '#5F6C54',
+    },
+    skyblue: {
+      '--brand-mark-1': '#1387C0', '--brand-mark-2': '#0B5F88',
+      '--nav-active-bg': '#FFFEF9', '--nav-active-text': '#0A577C',
+      '--sidebar-bg-1': '#E9F3F7', '--sidebar-bg-3': '#E4F0F5',
+      '--theme-switcher-bg': '#FAEDD1', '--side-foot-bg': '#FAEDD1',
+      '--bg': '#F3F8FA', '--surface': '#FFFEF9', '--surface-2': '#F8FBFC', '--topbar-bg': '#F3F8FA', '--meta-pill-bg': '#FFFEF9',
+      '--brand': '#0E6E9B', '--brand-strong': '#0A577C', '--brand-soft': '#FAEDD1',
+      '--strong-btn': '#2C4452', '--strong-btn-hover': '#1F323D', '--selected-bg': '#EAF3F7',
+      '--ink': '#2E424D', '--ink-2': '#455E6B', '--muted': '#586C75',
+    },
+  };
+  const THEME_EDITABLE_VARS = THEME_SECTIONS.flatMap((s) => s.fields.map(([key]) => key));
+  const themeState = { theme: 'azure', themes: JSON.parse(JSON.stringify(THEME_DEFAULTS)) };
+
+  function loadThemeState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS_THEME) || 'null');
+      if (!raw || typeof raw !== 'object') return;
+      if (THEME_LABEL[raw.theme]) themeState.theme = raw.theme;
+      if (raw.themes && typeof raw.themes === 'object') {
+        for (const id of Object.keys(THEME_LABEL)) {
+          const src = raw.themes[id];
+          if (!src || typeof src !== 'object') continue;
+          for (const key of Object.keys(themeState.themes[id])) {
+            const value = String(src[key] || '').trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(value)) themeState.themes[id][key] = value.toUpperCase();
+          }
+        }
+      }
+    } catch { /* ignore broken storage */ }
+  }
+
+  function saveThemeState() {
+    try { localStorage.setItem(LS_THEME, JSON.stringify(themeState)); } catch { /* ignore */ }
+  }
+
+  function applyTheme() {
+    const active = THEME_LABEL[themeState.theme] ? themeState.theme : 'azure';
+    themeState.theme = active;
+    document.documentElement.dataset.theme = active;
+    const palette = themeState.themes[active] || {};
+    for (const key of THEME_EDITABLE_VARS) {
+      if (palette[key]) document.documentElement.style.setProperty(key, palette[key]);
+      else document.documentElement.style.removeProperty(key);
+    }
+    for (const button of $$('[data-theme-choice]')) {
+      const preview = themeState.themes[button.dataset.themeChoice];
+      if (preview) {
+        button.style.setProperty('--theme-preview-sidebar', preview['--sidebar-bg-1']);
+        button.style.setProperty('--theme-preview-header', preview['--bg']);
+        button.style.setProperty('--theme-preview-accent', preview['--brand']);
+      }
+      button.setAttribute('aria-pressed', String(button.dataset.themeChoice === active));
+    }
+  }
+
+  function changeTheme(theme) {
+    if (!THEME_LABEL[theme] || theme === themeState.theme) return;
+    themeState.theme = theme;
+    saveThemeState();
+    applyTheme();
+    toast(`已切换为${THEME_LABEL[theme]}`, 'ok');
+  }
+
+  let editorThemeId = 'azure';
+  let editorColors = null;
+
+  function previewEditorTheme() {
+    if (!editorColors) return;
+    const id = editorThemeId;
+    document.documentElement.dataset.theme = id;
+    const palette = editorColors[id] || {};
+    for (const key of THEME_EDITABLE_VARS) {
+      const value = String(palette[key] || '').trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(value)) document.documentElement.style.setProperty(key, value.toUpperCase());
+    }
+  }
+
+  function openThemeEditor() {
+    editorThemeId = themeState.theme || 'azure';
+    editorColors = JSON.parse(JSON.stringify(themeState.themes));
+    els.themeEditorError.hidden = true;
+    renderThemeEditor();
+    els.themeEditorModal.hidden = false;
+    previewEditorTheme();
+  }
+
+  function closeThemeEditor() {
+    els.themeEditorModal.hidden = true;
+    editorColors = null;
+    applyTheme();
+  }
+
+  function captureEditorColors() {
+    if (!editorColors?.[editorThemeId]) return;
+    for (const row of els.themeEditorFields.querySelectorAll('.color-field')) {
+      const hex = row.querySelector('.color-hex-input');
+      if (hex) editorColors[editorThemeId][row.dataset.var] = hex.value.trim().toUpperCase();
+    }
+  }
+
+  function renderThemeEditor() {
+    els.themeEditorTabs.innerHTML = Object.entries(THEME_LABEL).map(([id, label]) => (
+      `<button type="button" class="theme-editor-tab" data-editor-theme="${esc(id)}" aria-pressed="${id === editorThemeId ? 'true' : 'false'}">${esc(label)}</button>`
+    )).join('');
+    els.themeEditorFields.innerHTML = THEME_SECTIONS.map((section) => {
+      const rows = section.fields.map(([key, title, description]) => {
+        const value = editorColors?.[editorThemeId]?.[key] || THEME_DEFAULTS[editorThemeId]?.[key] || '#FFFFFF';
+        const safe = esc(value.toUpperCase());
+        return `<div class="color-field" data-var="${esc(key)}">
+          <div class="color-field-text"><strong>${esc(title)}</strong><small>${esc(description)}</small></div>
+          <input class="color-hex-input" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${esc(title)} HEX 色值" value="${safe}">
+          <input class="color-picker" type="color" aria-label="${esc(title)} 颜色选择器" value="${esc(value.toLowerCase())}">
+        </div>`;
+      }).join('');
+      return `<section class="theme-editor-group">
+        <div class="theme-editor-group-head">${esc(section.title)}</div>
+        ${rows}
+      </section>`;
+    }).join('');
+  }
+
+  function saveThemeEditor() {
+    captureEditorColors();
+    for (const section of THEME_SECTIONS) {
+      for (const [key, title] of section.fields) {
+        const value = editorColors?.[editorThemeId]?.[key] || '';
+        if (!/^#[0-9a-fA-F]{6}$/.test(value)) {
+          els.themeEditorError.textContent = `「${title}」的颜色格式不正确，请填写六位 HEX 色值，例如 #7953B1`;
+          els.themeEditorError.hidden = false;
+          return;
+        }
+      }
+    }
+    const id = editorThemeId;
+    themeState.themes[id] = { ...themeState.themes[id], ...editorColors[id] };
+    saveThemeState();
+    applyTheme();
+    closeThemeEditor();
+    toast(`已保存${THEME_LABEL[id]}配色`, 'ok');
+  }
 
   async function api(path, body = {}) {
     const res = await fetch(`/api/${path}`, {
@@ -976,6 +1247,50 @@
     }
   }
 
+  // ---------- events: theme ----------
+  $$('[data-theme-choice]').forEach((button) => {
+    button.addEventListener('click', () => changeTheme(button.dataset.themeChoice));
+  });
+  els.btnThemeEdit.addEventListener('click', openThemeEditor);
+  els.themeEditorCloseX.addEventListener('click', closeThemeEditor);
+  els.themeEditorCancel.addEventListener('click', closeThemeEditor);
+  els.themeEditorModal.addEventListener('click', (e) => {
+    if (e.target === els.themeEditorModal) closeThemeEditor();
+  });
+  els.themeEditorTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-editor-theme]');
+    if (!tab || tab.dataset.editorTheme === editorThemeId) return;
+    captureEditorColors();
+    editorThemeId = tab.dataset.editorTheme;
+    els.themeEditorError.hidden = true;
+    renderThemeEditor();
+    previewEditorTheme();
+  });
+  els.themeEditorFields.addEventListener('input', (e) => {
+    const row = e.target.closest('.color-field');
+    if (!row) return;
+    const hex = row.querySelector('.color-hex-input');
+    const picker = row.querySelector('.color-picker');
+    if (!hex || !picker) return;
+    if (e.target === picker) {
+      hex.value = picker.value.toUpperCase();
+    } else if (e.target === hex) {
+      const text = hex.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(text)) picker.value = text.toLowerCase();
+    }
+    els.themeEditorError.hidden = true;
+    captureEditorColors();
+    previewEditorTheme();
+  });
+  els.themeEditorReset.addEventListener('click', () => {
+    if (!editorColors) return;
+    editorColors[editorThemeId] = { ...THEME_DEFAULTS[editorThemeId] };
+    els.themeEditorError.hidden = true;
+    renderThemeEditor();
+    previewEditorTheme();
+  });
+  els.themeEditorSave.addEventListener('click', saveThemeEditor);
+
   // ---------- events: navigation ----------
   $$('.nav-item[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => setView(btn.dataset.view));
@@ -1131,7 +1446,8 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (!els.confirmModal.hidden) hideConfirm();
+      if (!els.themeEditorModal.hidden) closeThemeEditor();
+      else if (!els.confirmModal.hidden) hideConfirm();
       else closeSidebar();
     }
   });
@@ -1188,5 +1504,9 @@
     }
   }
 
+  loadThemeState();
+  applyTheme();
+  loadSidebarWidth();
+  initSidebarResizer();
   boot();
 })();

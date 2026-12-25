@@ -43,13 +43,33 @@
         </button>
       </nav>
 
+      <div class="theme-switcher" aria-label="界面配色">
+        <div class="theme-switcher-head">
+          <span class="theme-switcher-title" id="theme-switcher-label">界面配色</span>
+          <button type="button" class="btn btn-ghost btn-sm theme-edit-button" id="btn-theme-edit" title="编辑三套主题的颜色">编辑</button>
+        </div>
+        <div class="theme-options" role="group" aria-labelledby="theme-switcher-label">
+          <button type="button" class="theme-option" data-theme-choice="azure" aria-label="澄空工作台配色" aria-pressed="false" title="澄空工作台">
+            <span class="theme-swatch" aria-hidden="true"><i></i><i></i></span><span>澄空</span>
+          </button>
+          <button type="button" class="theme-option" data-theme-choice="celery" aria-label="芹菜翠绿配色" aria-pressed="false" title="芹菜翠绿">
+            <span class="theme-swatch" aria-hidden="true"><i></i><i></i></span><span>芹菜</span>
+          </button>
+          <button type="button" class="theme-option" data-theme-choice="skyblue" aria-label="晴空海蓝配色" aria-pressed="false" title="晴空海蓝">
+            <span class="theme-swatch" aria-hidden="true"><i></i><i></i></span><span>晴空</span>
+          </button>
+        </div>
+      </div>
+
       <div class="side-foot">
         <div class="side-badge"><span class="dot" aria-hidden="true"></span>本地离线 · 零依赖</div>
-        <div class="side-meta" id="meta-platform">检测平台中…</div>
+        <div class="side-meta side-meta-right" id="meta-platform">检测平台中…</div>
         <div class="side-meta" id="meta-node">Node --</div>
-        <div class="side-meta">仅监听 127.0.0.1</div>
+        <div class="side-meta side-meta-right">仅监听 127.0.0.1</div>
       </div>
     </aside>
+
+    <div class="sidebar-resizer" id="sidebar-resizer" role="separator" aria-label="调整左侧目录宽度" aria-orientation="vertical" aria-valuemin="210" aria-valuemax="460" aria-valuenow="236" tabindex="0" title="拖动调整左侧宽度；双击恢复默认"></div>
 
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
@@ -275,6 +295,30 @@
       <div class="modal-actions">
         <button type="button" class="btn" id="confirm-cancel">取消</button>
         <button type="button" class="btn btn-strong" id="confirm-ok">确认安装</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑三套主题的完整色板 -->
+  <div class="modal-backdrop" id="theme-editor-modal" hidden>
+    <div class="modal theme-editor-modal" role="dialog" aria-modal="true" aria-labelledby="theme-editor-title">
+      <div class="theme-editor-head">
+        <div>
+          <h3 id="theme-editor-title">编辑界面配色</h3>
+          <p class="modal-desc">修改会即时预览，每行填写六位 HEX 色值或点击右侧色块选择；点击「保存配色」写入浏览器本地存储，取消会恢复原配色。</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="theme-editor-close-x" aria-label="关闭">×</button>
+      </div>
+      <div class="theme-editor-body">
+        <div class="theme-editor-tabs" id="theme-editor-tabs" role="group" aria-label="选择要编辑的主题"></div>
+        <div class="theme-editor-fields" id="theme-editor-fields"></div>
+        <p class="form-error" id="theme-editor-error" role="alert" hidden></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="theme-editor-reset">恢复当前主题默认</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-outline" id="theme-editor-cancel">取消</button>
+        <button type="button" class="btn btn-strong" id="theme-editor-save">保存配色</button>
       </div>
     </div>
   </div>

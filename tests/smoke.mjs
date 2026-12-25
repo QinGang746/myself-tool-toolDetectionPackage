@@ -58,6 +58,8 @@ try {
   check('index has sidebar nav views', ['data-view="overview"', 'data-view="project"', 'data-view="downloads"', 'data-view="logs"', 'data-view="about"'].every((s) => html.includes(s)));
   check('index has no external CDN', !/(src|href)=["']https?:\/\//i.test(html));
   check('index has download view', html.includes('id="dl-table"') && html.includes('id="btn-set-save-dir"'));
+  check('index has theme switcher & editor', html.includes('data-theme-choice="azure"') && html.includes('data-theme-choice="celery"') && html.includes('data-theme-choice="skyblue"') && html.includes('id="theme-editor-modal"'));
+  check('index has sidebar resizer', html.includes('id="sidebar-resizer"') && html.includes('aria-orientation="vertical"'));
   const css = await fetch(`${srv.url}/app.css`);
   check('app.css served', css.status === 200 && (await css.text()).includes('--brand'));
   const js = await fetch(`${srv.url}/app.js`);
